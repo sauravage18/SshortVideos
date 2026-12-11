@@ -165,9 +165,27 @@
         .brand-mark { width: 36px; height: 36px; display: block; }
         .brand-name { font-size: 1.35rem; line-height: 1; }
         .brand-kicker { display: block; margin-top: 2px; color: var(--muted); font-family: var(--sans); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; }
-        nav { display: flex; gap: 6px; }
+        nav { display: flex; gap: 6px; align-items: center; }
         nav a { text-decoration: none; font-weight: 600; padding: 8px 12px; border-radius: 999px; }
         nav a.is-on { background: var(--ink); color: var(--on-ink); }
+        .look-toggle {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            padding: 0;
+            border: 0;
+            border-radius: 999px;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+        }
+        .look-toggle:hover { background: var(--mint); }
+        .look-toggle svg { display: block; transition: transform 0.15s ease; }
+        .look-toggle.is-open svg { transform: rotate(180deg); }
+        .look-panel[hidden] { display: none !important; }
+        .look-panel { display: contents; }
         .top-actions, .look { display: flex; gap: 8px; align-items: flex-end; }
         .look label { display: grid; gap: 2px; color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
         .look select { padding: 7px 8px; border-radius: 10px; font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 500; }
@@ -451,26 +469,33 @@
         </a>
         <nav aria-label="Sections">
             <a href="#/library" data-nav="library">Library</a>
-            <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+            <a href="#/dashboard" data-nav="dashboard">Timeline</a>
+            <button type="button" id="lookToggle" class="look-toggle" aria-expanded="false" aria-controls="lookPanel" aria-label="Show theme, font, import, and export" title="Theme, font, import, and export">
+                <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                    <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </button>
         </nav>
-        <div class="look">
-            <label>Theme
-                <select id="themePick" aria-label="Theme">
-                    <option value="paper">Paper</option>
-                    <option value="night">Night</option>
-                    <option value="sky">Sky</option>
-                </select>
-            </label>
-            <label>Font
-                <select id="fontPick" aria-label="Font">
-                    <option value="fancy">Fancy</option>
-                    <option value="plain">Plain</option>
-                </select>
-            </label>
-        </div>
-        <div class="top-actions">
-            <button type="button" id="exportAllBtn" class="btn btn-ghost" title="Download a zip. Each short is stored once.">Export</button>
-            <button type="button" id="importBtn" class="btn btn-ghost">Import</button>
+        <div id="lookPanel" class="look-panel" hidden>
+            <div class="look">
+                <label>Theme
+                    <select id="themePick" aria-label="Theme">
+                        <option value="paper">Paper</option>
+                        <option value="night">Night</option>
+                        <option value="sky">Sky</option>
+                    </select>
+                </label>
+                <label>Font
+                    <select id="fontPick" aria-label="Font">
+                        <option value="fancy">Fancy</option>
+                        <option value="plain">Plain</option>
+                    </select>
+                </label>
+            </div>
+            <div class="top-actions">
+                <button type="button" id="exportAllBtn" class="btn btn-ghost" title="Download a zip. Each short is stored once.">Export</button>
+                <button type="button" id="importBtn" class="btn btn-ghost">Import</button>
+            </div>
         </div>
     </header>
     <main id="stage" class="stage"></main>
@@ -866,12 +891,12 @@
                 <p class="lede">Keep every short once. Build as many timelines as you want by typing its ID.</p>
                 <div class="doors">
                     <a class="door" href="#/library"><span class="eyebrow">Library</span><strong>Folders of shorts</strong><p class="hint">The only copy of each video lives here.</p></a>
-                    <a class="door" href="#/dashboard"><span class="eyebrow">Dashboard</span><strong>Timelines by ID</strong><p class="hint">Place a short on many timelines without copying the file.</p></a>
+                    <a class="door" href="#/dashboard"><span class="eyebrow">Timeline</span><strong>Timelines by ID</strong><p class="hint">Place a short on many timelines without copying the file.</p></a>
                 </div>
                 <ol class="steps">
                     <li><span>01</span><div><h2>Make a folder</h2><p class="hint">Group shorts the way you shoot them.</p></div></li>
                     <li><span>02</span><div><h2>Add the videos</h2><p class="hint">A title becomes an ID, like morning-light. The same title again becomes morning-light-2.</p></div></li>
-                    <li><span>03</span><div><h2>Place that ID</h2><p class="hint">On the dashboard, create a timeline and type the ID. The video loads from the library.</p></div></li>
+                    <li><span>03</span><div><h2>Place that ID</h2><p class="hint">Under Timeline, create a timeline and type the ID. The video loads from the library.</p></div></li>
                 </ol>
                 <p class="stats">${folders} folders · ${shorts} shorts · ${timelines} timelines</p>
                 ${storage ? `<p class="hint">${esc(storage)}</p>` : ""}
@@ -973,9 +998,9 @@
 
         async function showDashboard(token) {
             if (token !== renderToken) return;
-            document.title = "Dashboard · SshortVideos";
+            document.title = "Timeline · SshortVideos";
             stage.innerHTML = `<section>
-                <p class="eyebrow">Dashboard</p>
+                <p class="eyebrow">Timeline</p>
                 <h1>Timelines</h1>
                 <p class="lede">Create a timeline, then add shorts by ID. The video loads from the library and is not saved again.</p>
                 <form id="newTimelineForm" class="inline-form">
@@ -1019,7 +1044,7 @@
             list.innerHTML = visible.map((timeline) => timelineCard(timeline, byTimeline.get(timeline.id) || [])).join("");
         }
 
-        async function showTimeline(token, focusComposer) {
+        async function showTimeline(token) {
             const timeline = state.route.id ? await db.timelines.get(state.route.id) : null;
             if (token !== renderToken) return;
             if (!timeline) return notFound("timeline");
@@ -1057,7 +1082,7 @@
             }).join("");
             destroySortable();
             stage.innerHTML = `<section>
-                <a class="back" href="#/dashboard">← Dashboard</a>
+                <a class="back" href="#/dashboard">← Timeline</a>
                 <p class="eyebrow">Timeline</p>
                 <input class="title-input" data-field="timeline-title" data-id="${timeline.id}" value="${esc(timeline.title || "")}" maxlength="120" aria-label="Timeline name">
                 <div class="tools">
@@ -1092,7 +1117,6 @@
                 });
             });
             initSortable();
-            if (focusComposer) document.getElementById("clipId")?.focus();
         }
 
         function initSortable() {
@@ -1129,7 +1153,7 @@
                 else if (state.route.name === "library") await showLibrary(token);
                 else if (state.route.name === "folder") await showFolder(token);
                 else if (state.route.name === "dashboard") await showDashboard(token);
-                else await showTimeline(token, true);
+                else await showTimeline(token);
                 if (token === renderToken) syncHeader();
             } catch (err) {
                 if (token === renderToken) showFatal(err);
@@ -1280,7 +1304,6 @@
                 const token = renderToken;
                 await showTimeline(token);
                 document.querySelector("#list .slot:last-child")?.scrollIntoView({ block: "center" });
-                document.getElementById("clipId")?.focus({ preventScroll: true });
                 toast("Added " + short.title + " · " + short.code);
             } finally {
                 addLock = false;
@@ -2502,6 +2525,16 @@
             themePick.addEventListener("change", () => applyLook(themePick.value, fontPick.value));
             fontPick.addEventListener("change", () => applyLook(themePick.value, fontPick.value));
             applyLook(document.documentElement.dataset.theme, document.documentElement.dataset.font);
+            const lookToggle = document.getElementById("lookToggle");
+            const lookPanel = document.getElementById("lookPanel");
+            lookToggle.addEventListener("click", () => {
+                const open = lookPanel.hidden;
+                lookPanel.hidden = !open;
+                lookToggle.classList.toggle("is-open", open);
+                lookToggle.setAttribute("aria-expanded", open ? "true" : "false");
+                lookToggle.setAttribute("aria-label", open ? "Hide theme, font, import, and export" : "Show theme, font, import, and export");
+                syncHeader();
+            });
             document.getElementById("exportAllBtn").addEventListener("click", exportLibrary);
             document.getElementById("importBtn").addEventListener("click", () => {
                 if (!ioBusy) document.getElementById("importPick").click();
