@@ -1,0 +1,2587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4efe6">
+    <meta name="description" content="SshortVideos keeps each short once. Timelines play those shorts by ID.">
+    <title>SshortVideos</title>
+    <script>
+        try {
+            var savedTheme = localStorage.getItem("sshort-theme");
+            var savedFont = localStorage.getItem("sshort-font");
+            if (savedTheme === "night" || savedTheme === "sky" || savedTheme === "paper") document.documentElement.dataset.theme = savedTheme;
+            if (savedFont === "plain" || savedFont === "fancy") document.documentElement.dataset.font = savedFont;
+        } catch (err) {}
+    </script>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e6b45'/%3E%3Cpath d='M16 25V12' stroke='%23f4efe6' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M16 16c-6-1-8-7-1-8 0 5 1 8 1 8z' fill='%23f4efe6'/%3E%3Cpath d='M16 18c6-1 8-6 1-8 0 5-1 8-1 8z' fill='%23e7a15a'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/dexie@3.2.7/dist/dexie.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+    <style>
+        :root {
+            --bg: #f4efe6;
+            --ink: #1c1915;
+            --muted: #6f675e;
+            --line: rgba(28, 25, 21, 0.12);
+            --card: #fffdf8;
+            --forest: #1e6b45;
+            --forest-deep: #144832;
+            --apricot: #e37b32;
+            --rose: #9d3b32;
+            --mint: #e7f3ec;
+            --shadow: 0 18px 40px rgba(72, 48, 20, 0.08);
+            --header: rgba(244, 239, 230, 0.98);
+            --field: #fff;
+            --ghost: rgba(255, 253, 248, 0.7);
+            --soft: rgba(255, 253, 248, 0.9);
+            --on-accent: #f6f1e7;
+            --on-ink: #f4efe6;
+            --toast-text: #f4efe6;
+            --missing: #f8ece8;
+            --play-ink: #1d1208;
+            --select: #f3c7a4;
+            --hover: rgba(30, 107, 69, 0.45);
+            --track: #efe6d8;
+            --glow-a: rgba(227, 123, 50, 0.18);
+            --glow-b: rgba(30, 107, 69, 0.14);
+            --display: Fraunces, Georgia, serif;
+            --sans: Outfit, "Segoe UI", sans-serif;
+            --header-h: 76px;
+            color-scheme: light;
+        }
+        html[data-theme="night"] {
+            --bg: #12141c;
+            --ink: #f3f0e8;
+            --muted: #b7b3c6;
+            --line: rgba(243, 240, 232, 0.14);
+            --card: #1c2030;
+            --forest: #9b8cff;
+            --forest-deep: #7d6ef0;
+            --apricot: #f0b429;
+            --rose: #f0a09a;
+            --mint: #2c2842;
+            --shadow: 0 18px 40px rgba(0, 0, 0, 0.38);
+            --header: rgba(18, 20, 28, 0.96);
+            --field: #12141c;
+            --ghost: rgba(255, 255, 255, 0.05);
+            --soft: rgba(28, 32, 48, 0.94);
+            --on-accent: #16141f;
+            --on-ink: #16141f;
+            --toast-text: #16141f;
+            --missing: #3a2430;
+            --play-ink: #1c1408;
+            --select: #6a5acd;
+            --hover: rgba(155, 140, 255, 0.55);
+            --track: #2a2e3e;
+            --glow-a: rgba(240, 180, 41, 0.16);
+            --glow-b: rgba(155, 140, 255, 0.2);
+            color-scheme: dark;
+        }
+        html[data-theme="sky"] {
+            --bg: #e7f1f8;
+            --ink: #102033;
+            --muted: #5c6e82;
+            --line: rgba(16, 32, 51, 0.12);
+            --card: #f7fbfe;
+            --forest: #1d6fbf;
+            --forest-deep: #155494;
+            --apricot: #e07a3d;
+            --rose: #c4474a;
+            --mint: #d7e8f6;
+            --shadow: 0 18px 40px rgba(20, 60, 100, 0.08);
+            --header: rgba(231, 241, 248, 0.98);
+            --field: #fff;
+            --ghost: rgba(255, 255, 255, 0.75);
+            --soft: rgba(247, 251, 254, 0.94);
+            --on-accent: #f4f8fc;
+            --on-ink: #f4f8fc;
+            --toast-text: #f4f8fc;
+            --missing: #fde8e6;
+            --play-ink: #1c1408;
+            --select: #b7d4f0;
+            --hover: rgba(29, 111, 191, 0.45);
+            --track: #d5e4f0;
+            --glow-a: rgba(224, 122, 61, 0.16);
+            --glow-b: rgba(29, 111, 191, 0.16);
+            color-scheme: light;
+        }
+        html[data-font="plain"] {
+            --display: "Segoe UI", system-ui, sans-serif;
+            --sans: "Segoe UI", system-ui, sans-serif;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ink);
+            font-family: var(--sans);
+            font-size: 16px;
+            line-height: 1.5;
+            background:
+                radial-gradient(900px 420px at 0% 0%, var(--glow-a), transparent 58%),
+                radial-gradient(800px 480px at 100% 0%, var(--glow-b), transparent 55%),
+                var(--bg);
+        }
+        h1, h2, .brand-name, .title-input, .count, .steps span, .index, a.door strong {
+            font-family: var(--display);
+            font-weight: 560;
+            letter-spacing: -0.03em;
+        }
+        html[data-font="plain"] h1,
+        html[data-font="plain"] h2,
+        html[data-font="plain"] .brand-name,
+        html[data-font="plain"] .title-input,
+        html[data-font="plain"] .count,
+        html[data-font="plain"] .steps span,
+        html[data-font="plain"] .index,
+        html[data-font="plain"] a.door strong {
+            letter-spacing: 0;
+            font-weight: 650;
+        }
+        h1 { font-size: clamp(2.3rem, 6vw, 3.5rem); line-height: 1.02; margin: 0 0 10px; }
+        h2 { font-size: 1.45rem; line-height: 1.15; margin: 0; }
+        p { margin: 0; }
+        button, input, textarea, select { font: inherit; color: inherit; }
+        a { color: inherit; }
+        :focus-visible { outline: 2px solid var(--apricot); outline-offset: 2px; }
+        ::selection { background: var(--select); }
+        .top {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 18px;
+            padding: 14px 18px;
+            background: var(--header);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--line);
+        }
+        .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; text-decoration: none; }
+        .brand-mark { width: 36px; height: 36px; display: block; }
+        .brand-name { font-size: 1.35rem; line-height: 1; }
+        .brand-kicker { display: block; margin-top: 2px; color: var(--muted); font-family: var(--sans); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; }
+        nav { display: flex; gap: 6px; }
+        nav a { text-decoration: none; font-weight: 600; padding: 8px 12px; border-radius: 999px; }
+        nav a.is-on { background: var(--ink); color: var(--on-ink); }
+        .top-actions, .look { display: flex; gap: 8px; align-items: flex-end; }
+        .look label { display: grid; gap: 2px; color: var(--muted); font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; font-weight: 600; }
+        .look select { padding: 7px 8px; border-radius: 10px; font-size: 13px; letter-spacing: 0; text-transform: none; font-weight: 500; }
+        .stage { width: min(760px, calc(100% - 32px)); margin: 0 auto; padding: 32px 0 40px; }
+        .foot { width: min(760px, calc(100% - 32px)); margin: 0 auto 32px; color: var(--muted); font-size: 13px; }
+        .eyebrow { font-family: var(--sans); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--forest); font-weight: 600; margin-bottom: 8px; }
+        .lede { max-width: 38rem; color: var(--muted); margin-bottom: 18px; }
+        .hint, .meta { color: var(--muted); font-size: 14px; }
+        .meta { font-size: 13px; }
+        .stats { margin: 18px 0 8px; font-weight: 600; }
+        .warn { color: var(--rose); font-size: 14px; }
+        .stack, .short-body, .slot, .missing { display: grid; gap: 12px; }
+        .grid-2, .doors { display: grid; gap: 12px; }
+        .inline-form, .tools, .row, .slot-top, .id-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .inline-form input { flex: 1; min-width: 180px; }
+        .search { width: 100%; margin: 12px 0; }
+        input, textarea, select {
+            background: var(--field);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        textarea { width: 100%; resize: none; line-height: 1.45; min-height: 44px; }
+        .title-input {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            padding: 0;
+            font-size: clamp(1.8rem, 4vw, 2.5rem);
+            border-radius: 0;
+        }
+        .lbl { display: grid; gap: 6px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            border-radius: 12px;
+            padding: 11px 14px;
+            font-weight: 600;
+            border: 1px solid transparent;
+            background: transparent;
+            cursor: pointer;
+        }
+        .btn:disabled { opacity: 0.55; cursor: wait; }
+        .btn-primary { background: var(--forest); color: var(--on-accent); }
+        .btn-primary:hover { background: var(--forest-deep); }
+        .btn-ghost { border-color: var(--line); background: var(--ghost); }
+        .btn-danger { color: var(--rose); border-color: rgba(157, 59, 50, 0.35); }
+        .btn-tiny { padding: 6px 10px; font-size: 12px; border-radius: 999px; }
+        a.folder-card, a.timeline-card, a.door {
+            display: block;
+            background: var(--card);
+            color: inherit;
+            text-decoration: none;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            box-shadow: var(--shadow);
+            padding: 18px;
+        }
+        a.folder-card { border-top: 4px solid var(--apricot); }
+        a.timeline-card { border-left: 4px solid var(--forest); }
+        a.door strong { display: block; font-size: 1.7rem; margin-top: 4px; }
+        a.folder-card:hover, a.timeline-card:hover, a.door:hover { border-color: var(--hover); }
+        .count { font-size: 2rem; color: var(--apricot); line-height: 1; margin-bottom: 8px; }
+        .steps { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 14px; }
+        .steps li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; background: var(--soft); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+        .steps span { color: var(--apricot); font-size: 1.5rem; line-height: 1; }
+        .short, .slot {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 12px;
+            box-shadow: var(--shadow);
+        }
+        .player, .player-shell { width: 100%; background: #14211b; border-radius: 16px; }
+        .player { display: block; max-height: 70vh; }
+        .player.is-compact { max-height: 210px; object-fit: cover; }
+        .player-shell { min-height: 190px; display: grid; place-items: center; }
+        .play { border: 0; background: var(--apricot); color: var(--play-ink); font-weight: 600; border-radius: 999px; padding: 12px 18px; cursor: pointer; }
+        .loading { color: #d7e4dc; }
+        .id-chip, .mini-id, .suggest strong {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+        .id-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 0;
+            cursor: pointer;
+            background: var(--mint);
+            color: var(--forest-deep);
+            border-radius: 999px;
+            padding: 8px 12px;
+            font-weight: 600;
+        }
+        .id-chip em, .id-chip span { font-family: var(--sans); font-style: normal; font-size: 12px; }
+        .mini-id { font-size: 12px; background: var(--mint); color: var(--forest-deep); border-radius: 999px; padding: 4px 8px; }
+        .back { color: var(--forest); font-weight: 600; text-decoration: none; display: inline-block; margin-bottom: 10px; }
+        .index { color: var(--forest); min-width: 1.6rem; }
+        .drag-handle { border: 0; background: transparent; color: var(--muted); cursor: grab; font-size: 18px; padding: 4px 6px; }
+        .missing { background: var(--missing); border-radius: 14px; padding: 14px; }
+        .add-form {
+            background: var(--soft);
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 12px;
+            margin: 14px 0;
+        }
+        body.reel-open { overflow: hidden; }
+        #reel[hidden] { display: none !important; }
+        #reel {
+            position: fixed;
+            inset: 0;
+            z-index: 70;
+            height: 100dvh;
+            background: #000;
+            color: #fff;
+        }
+        .reel-track {
+            height: 100dvh;
+            overflow-y: auto;
+            scroll-snap-type: y mandatory;
+            overscroll-behavior: contain;
+            scrollbar-width: none;
+        }
+        .reel-track::-webkit-scrollbar { display: none; }
+        .reel-slide {
+            position: relative;
+            height: 100dvh;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+            background: #000;
+        }
+        .reel-slide video, .reel-missing {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: contain;
+            background: #000;
+        }
+        .reel-missing { display: grid; place-items: center; text-align: center; padding: 24px; }
+        .reel-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: max(12px, env(safe-area-inset-top)) 14px 28px;
+            background: linear-gradient(rgba(0, 0, 0, 0.62), transparent);
+            pointer-events: none;
+        }
+        .reel-bar button, .reel-bar p { pointer-events: auto; }
+        .reel-bar p { margin-left: auto; font-weight: 600; }
+        .reel-caption {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 48px 16px max(22px, env(safe-area-inset-bottom));
+            background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+            pointer-events: none;
+        }
+        .reel-title { font-size: 1.15rem; font-weight: 650; }
+        .reel-id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; opacity: 0.85; font-size: 13px; }
+        .reel-note {
+            margin-top: 6px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .reel-hint { opacity: 0.8; font-size: 13px; margin-top: 8px; }
+        .reel-tap { display: none; margin-top: 8px; font-weight: 650; }
+        .reel-slide.needs-tap .reel-tap { display: block; }
+        .reel-close, .reel-sound, .reel-clean {
+            border: 0;
+            background: rgba(255, 255, 255, 0.16);
+            color: #fff;
+            border-radius: 999px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        #reel.is-clean .reel-bar,
+        #reel.is-clean .reel-caption {
+            opacity: 0;
+            visibility: hidden;
+        }
+        .reel-clean-hint {
+            position: absolute;
+            left: 50%;
+            bottom: max(28px, env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            z-index: 3;
+            margin: 0;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(0, 0, 0, 0.5);
+            font-size: 13px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+        .reel-clean-hint[hidden] { display: none !important; }
+        #suggest, .picker { display: grid; gap: 6px; margin-top: 8px; }
+        .picker { max-height: 280px; overflow: auto; border: 1px solid var(--line); border-radius: 14px; padding: 8px; background: var(--card); }
+        .picker[hidden] { display: none !important; }
+        .picker h3 { margin: 8px 4px 2px; font-family: var(--sans); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+        .suggest {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            text-align: left;
+            border: 0;
+            background: var(--mint);
+            border-radius: 12px;
+            padding: 10px 12px;
+            cursor: pointer;
+        }
+        .suggest span { color: var(--muted); }
+        .match.bad { color: var(--rose); }
+        .empty { padding: 12px 0 4px; display: grid; gap: 6px; }
+        .sortable-ghost { opacity: 0.45; }
+        .drop-target.is-over { outline: 2px dashed var(--forest); outline-offset: 6px; border-radius: 18px; }
+        #io[hidden], #toast[hidden] { display: none !important; }
+        #io {
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(28, 25, 21, 0.46);
+        }
+        .io-card { width: min(440px, 100%); background: var(--card); border-radius: 18px; padding: 18px; box-shadow: var(--shadow); }
+        .bar { margin-top: 14px; height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+        .bar span { display: block; height: 100%; width: 0; background: var(--forest); }
+        #toast {
+            position: fixed;
+            z-index: 40;
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            max-width: min(92vw, 440px);
+            background: var(--ink);
+            color: var(--toast-text);
+            border-radius: 999px;
+            padding: 12px 16px;
+        }
+        @media (min-width: 700px) {
+            .doors, .grid-2 { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 640px) {
+            .top-actions, .look { width: 100%; }
+            .top-actions .btn { flex: 1; }
+            .look select { width: 100%; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            * { scroll-behavior: auto !important; transition: none !important; }
+        }
+    </style>
+</head>
+<body>
+    <header class="top">
+        <a class="brand" href="#/" data-nav="home" aria-label="SshortVideos home">
+            <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+                <rect width="32" height="32" rx="9" fill="var(--forest)"/>
+                <path d="M16 25V12" stroke="#f4efe6" stroke-width="2" stroke-linecap="round"/>
+                <path d="M16 16c-6-1-8-7-1-8 0 5 1 8 1 8z" fill="#f4efe6"/>
+                <path d="M16 18c6-1 8-6 1-8 0 5-1 8-1 8z" fill="var(--apricot)"/>
+            </svg>
+            <span>
+                <span class="brand-name">SshortVideos</span>
+                <span class="brand-kicker">Short studio</span>
+            </span>
+        </a>
+        <nav aria-label="Sections">
+            <a href="#/library" data-nav="library">Library</a>
+            <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+        </nav>
+        <div class="look">
+            <label>Theme
+                <select id="themePick" aria-label="Theme">
+                    <option value="paper">Paper</option>
+                    <option value="night">Night</option>
+                    <option value="sky">Sky</option>
+                </select>
+            </label>
+            <label>Font
+                <select id="fontPick" aria-label="Font">
+                    <option value="fancy">Fancy</option>
+                    <option value="plain">Plain</option>
+                </select>
+            </label>
+        </div>
+        <div class="top-actions">
+            <button type="button" id="exportAllBtn" class="btn btn-ghost" title="Download a zip. Each short is stored once.">Export</button>
+            <button type="button" id="importBtn" class="btn btn-ghost">Import</button>
+        </div>
+    </header>
+    <main id="stage" class="stage"></main>
+    <footer class="foot">One file per short. Timelines remember the ID.</footer>
+    <input id="filePick" type="file" accept="video/*,.mp4,.m4v,.mov,.webm,.ogv,.ogg,.mkv" multiple hidden>
+    <input id="importPick" type="file" accept=".zip,application/zip" multiple hidden>
+    <div id="io" hidden>
+        <div class="io-card">
+            <p id="ioTitle" class="brand-name">Working</p>
+            <p id="ioDetail" class="hint" style="margin-top:8px">Preparing…</p>
+            <div class="bar" aria-hidden="true"><span id="ioBar"></span></div>
+            <p id="ioHint" class="hint" style="margin-top:10px">Keep this tab open until this finishes.</p>
+        </div>
+    </div>
+    <div id="reel" hidden>
+        <div class="reel-bar">
+            <button type="button" class="reel-close" data-action="close-reel">Close</button>
+            <button type="button" class="reel-sound" id="reelSound" data-action="toggle-reel-sound">Sound on</button>
+            <button type="button" class="reel-clean" id="reelClean" data-action="toggle-reel-clean">Full screen</button>
+            <p id="reelCount">1 / 1</p>
+        </div>
+        <p id="reelCleanHint" class="reel-clean-hint" hidden>Tap to show controls</p>
+        <div id="reelTrack" class="reel-track"></div>
+    </div>
+    <div id="toast" hidden role="status"></div>
+    <noscript><p class="stage">SshortVideos needs JavaScript.</p></noscript>
+    <script>
+        let db;
+
+        const stage = document.getElementById("stage");
+        const query = { library: "", folder: "", dashboard: "" };
+        const state = { route: { name: "home" }, folderQueryFor: null };
+        const urlCache = new Map();
+        const timers = new Map();
+        const VIDEO_EXT = new Set(["mp4", "m4v", "mov", "webm", "ogv", "ogg", "mkv"]);
+        let libraryIndex = [];
+        let renderToken = 0;
+        let listToken = 0;
+        let addLock = false;
+        let ioBusy = false;
+        let sortableInstance = null;
+        let reelObserver = null;
+        let reelMuted = false;
+        let reelClean = false;
+        let reelCleanTimer = null;
+        let reelCleanLeftAt = 0;
+        let reelToken = 0;
+        let reelWheelLock = false;
+        let dragDepth = 0;
+        let toastTimer = 0;
+        let wakeLockSentinel = null;
+        let nextYieldAt = 0;
+        const textEncoder = new TextEncoder();
+        const textDecoder = new TextDecoder();
+
+        function esc(value) {
+            return String(value ?? "").replace(/[&<>"']/g, (ch) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+            }[ch]));
+        }
+
+        function cleanName(value, max) {
+            return String(value || "").replace(/\s+/g, " ").trim().slice(0, max || 120);
+        }
+
+        function slugify(title) {
+            const base = String(title || "")
+                .toLowerCase()
+                .normalize("NFKD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/&/g, " and ")
+                .replace(/[^a-z0-9]+/g, "-")
+                .replace(/^-+|-+$/g, "")
+                .slice(0, 48);
+            return base || "short";
+        }
+
+        function formatBytes(n) {
+            const size = Number(n) || 0;
+            if (size < 1024) return size + " B";
+            const units = ["KB", "MB", "GB", "TB"];
+            let value = size / 1024;
+            let i = 0;
+            while (value >= 1024 && i < units.length - 1) {
+                value /= 1024;
+                i++;
+            }
+            return (value >= 10 ? value.toFixed(0) : value.toFixed(1)) + " " + units[i];
+        }
+
+        function formatDuration(seconds) {
+            if (!Number.isFinite(seconds) || seconds < 0) return "";
+            const total = Math.round(seconds);
+            return Math.floor(total / 60) + ":" + String(total % 60).padStart(2, "0");
+        }
+
+        function formatWhen(ts) {
+            if (!ts) return "";
+            try {
+                return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+            } catch (err) {
+                return "";
+            }
+        }
+
+        function extOf(name) {
+            const file = String(name || "");
+            const ext = file.split(".").pop().toLowerCase();
+            if (!ext || ext === file.toLowerCase()) return "";
+            return ext.replace(/[^a-z0-9]/g, "").slice(0, 5);
+        }
+
+        function mimeFromExt(ext) {
+            if (ext === "webm") return "video/webm";
+            if (ext === "mov") return "video/quicktime";
+            if (ext === "ogv" || ext === "ogg") return "video/ogg";
+            if (ext === "mkv") return "video/x-matroska";
+            return "video/mp4";
+        }
+
+        function isVideoFile(file) {
+            if (file.type && file.type.startsWith("video/")) return true;
+            return VIDEO_EXT.has(extOf(file.name));
+        }
+
+        function titleFromName(name) {
+            return cleanName(String(name || "").replace(/\.[^.]+$/, "").replace(/[_]+/g, " "), 120) || "Untitled short";
+        }
+
+        function guard(work) {
+            Promise.resolve().then(work).catch((err) => {
+                console.error(err);
+                toast(err && err.message ? err.message : "Something went wrong.");
+            });
+        }
+
+        function later(key, fn) {
+            clearTimeout(timers.get(key));
+            timers.set(key, setTimeout(() => guard(fn), 300));
+        }
+
+        function fit(el) {
+            if (!el) return;
+            el.style.height = "auto";
+            el.style.height = Math.max(el.scrollHeight, 44) + "px";
+        }
+
+        function toast(message) {
+            const el = document.getElementById("toast");
+            if (!el) return;
+            el.hidden = false;
+            el.textContent = message;
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+        }
+
+        function showFatal(err) {
+            console.error(err);
+            if (!stage) return;
+            stage.innerHTML = `<section class="empty"><h1>Something went wrong</h1><p class="hint">${esc(err && err.message ? err.message : err)}</p></section>`;
+        }
+
+        function emptyBlock(title, text) {
+            return `<div class="empty"><h2>${esc(title)}</h2><p class="hint">${esc(text)}</p></div>`;
+        }
+
+        function applyLook(theme, font) {
+            const safeTheme = theme === "night" || theme === "sky" ? theme : "paper";
+            const safeFont = font === "plain" ? "plain" : "fancy";
+            document.documentElement.dataset.theme = safeTheme;
+            document.documentElement.dataset.font = safeFont;
+            const colors = { paper: "#f4efe6", night: "#12141c", sky: "#e7f1f8" };
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", colors[safeTheme]);
+            try {
+                localStorage.setItem("sshort-theme", safeTheme);
+                localStorage.setItem("sshort-font", safeFont);
+            } catch (err) {}
+            const themePick = document.getElementById("themePick");
+            const fontPick = document.getElementById("fontPick");
+            if (themePick) themePick.value = safeTheme;
+            if (fontPick) fontPick.value = safeFont;
+            syncHeader();
+        }
+
+        function syncHeader() {
+            const top = document.querySelector(".top");
+            if (top) document.documentElement.style.setProperty("--header-h", top.offsetHeight + "px");
+        }
+
+        function markNav() {
+            const name = state.route ? state.route.name : "home";
+            document.querySelectorAll("[data-nav]").forEach((link) => {
+                const nav = link.dataset.nav;
+                const on = nav === "home" ? name === "home"
+                    : nav === "library" ? (name === "library" || name === "folder")
+                    : (name === "dashboard" || name === "timeline");
+                link.classList.toggle("is-on", on);
+                if (on) link.setAttribute("aria-current", "page");
+                else link.removeAttribute("aria-current");
+            });
+        }
+
+        function routeId(value) {
+            const id = Number(value);
+            return Number.isInteger(id) && id > 0 ? id : 0;
+        }
+
+        function parseRoute() {
+            const parts = (location.hash || "#/").replace(/^#/, "").split("/").filter(Boolean);
+            const head = parts[0] || "home";
+            if (head === "library") return { name: "library" };
+            if (head === "folder") return { name: "folder", id: routeId(parts[1]) };
+            if (head === "dashboard") return { name: "dashboard" };
+            if (head === "timeline") return { name: "timeline", id: routeId(parts[1]) };
+            return { name: "home" };
+        }
+
+        function destroySortable() {
+            if (!sortableInstance) return;
+            sortableInstance.destroy();
+            sortableInstance = null;
+        }
+
+        async function storageLine() {
+            try {
+                if (!navigator.storage || !navigator.storage.estimate) return "";
+                const estimate = await navigator.storage.estimate();
+                if (!estimate.usage) return "";
+                return "This site is using about " + formatBytes(estimate.usage) + " in this browser.";
+            } catch (err) {
+                return "";
+            }
+        }
+
+        async function ensureUrl(code) {
+            if (urlCache.has(code)) return urlCache.get(code);
+            const row = await db.media.get(code);
+            if (!row || !row.blob) return "";
+            const url = URL.createObjectURL(row.blob);
+            urlCache.set(code, url);
+            return url;
+        }
+
+        function forgetUrl(code) {
+            const url = urlCache.get(code);
+            if (url) URL.revokeObjectURL(url);
+            urlCache.delete(code);
+        }
+
+        async function uniqueCode(title) {
+            const base = slugify(title);
+            let code = base;
+            let n = 2;
+            while (await db.shorts.where("code").equals(code).first()) {
+                if (n > 500) throw new Error("Too many shorts share that title.");
+                code = base + "-" + n;
+                n++;
+            }
+            return code;
+        }
+
+        async function findShort(raw) {
+            const typed = String(raw || "").trim().toLowerCase();
+            if (!typed) return null;
+            let row = await db.shorts.where("code").equals(typed).first();
+            if (row) return row;
+            const slug = slugify(raw);
+            if (slug && slug !== typed) row = await db.shorts.where("code").equals(slug).first();
+            return row || null;
+        }
+
+        function placementsFor(timelineId) {
+            return db.placements
+                .where("[timelineId+sortOrder]")
+                .between([timelineId, Dexie.minKey], [timelineId, Dexie.maxKey])
+                .toArray();
+        }
+
+        function touchTimeline(id) {
+            return db.timelines.update(id, { lastModified: Date.now() });
+        }
+
+        function probeDuration(blob) {
+            return new Promise((resolve) => {
+                const url = URL.createObjectURL(blob);
+                const video = document.createElement("video");
+                let settled = false;
+                const done = (value) => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    video.removeAttribute("src");
+                    video.load();
+                    URL.revokeObjectURL(url);
+                    resolve(value);
+                };
+                const timer = setTimeout(() => done(null), 4000);
+                video.preload = "metadata";
+                video.onloadedmetadata = () => done(Number.isFinite(video.duration) ? video.duration : null);
+                video.onerror = () => done(null);
+                video.src = url;
+            });
+        }
+
+        function placementStats(rows) {
+            const times = new Map();
+            const timelines = new Map();
+            rows.forEach((row) => {
+                times.set(row.code, (times.get(row.code) || 0) + 1);
+                if (!timelines.has(row.code)) timelines.set(row.code, new Set());
+                timelines.get(row.code).add(row.timelineId);
+            });
+            return { times, timelines };
+        }
+
+        function folderCard(folder, count) {
+            const label = count === 1 ? "1 short" : count + " shorts";
+            return `<a class="folder-card" href="#/folder/${folder.id}"><p class="count">${String(count).padStart(2, "0")}</p><h2>${esc(folder.name)}</h2><p class="meta">${label}</p></a>`;
+        }
+
+        function timelineCard(timeline, placements) {
+            const ids = placements.slice(0, 4).map((item) => `<span class="mini-id">${esc(item.code)}</span>`).join("");
+            const more = placements.length > 4 ? `<span class="mini-id">+${placements.length - 4}</span>` : "";
+            const count = placements.length === 1 ? "1 placement" : placements.length + " placements";
+            const row = placements.length ? `<div class="id-row">${ids}${more}</div>` : `<p class="meta">No shorts yet</p>`;
+            return `<a class="timeline-card" href="#/timeline/${timeline.id}"><p class="eyebrow">Timeline</p><h2>${esc(timeline.title || "Untitled timeline")}</h2><p class="meta">${esc(formatWhen(timeline.lastModified))} · ${count}</p>${row}</a>`;
+        }
+
+        function shortCard(short, folders, stats) {
+            const times = stats.times.get(short.code) || 0;
+            const timelineCount = stats.timelines.has(short.code) ? stats.timelines.get(short.code).size : 0;
+            const usage = times
+                ? `Placed ${times} time${times === 1 ? "" : "s"} on ${timelineCount} timeline${timelineCount === 1 ? "" : "s"}`
+                : "Not on a timeline yet";
+            const facts = [formatDuration(short.duration), short.bytes ? formatBytes(short.bytes) : "", usage].filter(Boolean).join(" · ");
+            const mover = folders.length > 1
+                ? `<label class="lbl">Move<select data-field="move-short" data-id="${short.id}">${folders.map((folder) => `<option value="${folder.id}"${folder.id === short.folderId ? " selected" : ""}>${esc(folder.name)}</option>`).join("")}</select></label>`
+                : "";
+            return `<article class="short">
+                <div class="player-shell"><button type="button" class="play" data-action="preview" data-code="${esc(short.code)}">Play</button></div>
+                <div class="short-body">
+                    <label class="lbl">Title<input data-field="short-title" data-id="${short.id}" value="${esc(short.title)}" maxlength="120"></label>
+                    <button type="button" class="id-chip" data-action="copy" data-value="${esc(short.code)}"><span>ID</span><strong>${esc(short.code)}</strong><em>Copy</em></button>
+                    <p class="hint">This ID stays ${esc(short.code)} so timelines keep working if you rename the title.</p>
+                    <p class="meta">${esc(facts)}</p>
+                    <div class="row">${mover}<button type="button" class="btn btn-tiny btn-danger" data-action="delete-short" data-id="${short.id}">Delete short</button></div>
+                </div>
+            </article>`;
+        }
+
+        function suggestHtml(raw) {
+            const q = String(raw || "").trim().toLowerCase();
+            if (!q) return "";
+            const hits = libraryIndex.filter((short) => short.code.includes(q) || short.title.toLowerCase().includes(q)).slice(0, 6);
+            if (!hits.length) return `<p class="match bad">No short matches that.</p>`;
+            return hits.map((short) => `<button type="button" class="suggest" data-action="use-code" data-code="${esc(short.code)}"><strong>${esc(short.code)}</strong><span>${esc(short.title)}</span></button>`).join("");
+        }
+
+        function pickerHtml(folders) {
+            if (!libraryIndex.length) return `<p class="hint">Add shorts in the library first.</p>`;
+            const names = new Map(folders.map((folder) => [folder.id, folder.name]));
+            const groups = new Map();
+            libraryIndex.forEach((short) => {
+                const key = names.get(short.folderId) || "Library";
+                if (!groups.has(key)) groups.set(key, []);
+                groups.get(key).push(short);
+            });
+            let html = "";
+            [...groups.keys()].sort((a, b) => a.localeCompare(b)).forEach((name) => {
+                const shorts = groups.get(name).slice().sort((a, b) => a.title.localeCompare(b.title));
+                html += `<h3>${esc(name)}</h3>`;
+                shorts.forEach((short) => {
+                    html += `<button type="button" class="suggest" data-action="use-code" data-code="${esc(short.code)}"><strong>${esc(short.code)}</strong><span>${esc(short.title)}</span></button>`;
+                });
+            });
+            return html;
+        }
+
+        function notFound(kind) {
+            stage.innerHTML = `<section class="empty"><h1>That ${esc(kind)} is not here</h1><p class="hint">It may have been deleted on this device.</p><a class="btn btn-primary" href="#/">Back home</a></section>`;
+        }
+
+        async function showHome(token) {
+            const [folders, shorts, timelines, storage] = await Promise.all([
+                db.folders.count(), db.shorts.count(), db.timelines.count(), storageLine()
+            ]);
+            if (token !== renderToken) return;
+            document.title = "SshortVideos";
+            stage.innerHTML = `<section>
+                <p class="eyebrow">Short studio</p>
+                <h1>SshortVideos</h1>
+                <p class="lede">Keep every short once. Build as many timelines as you want by typing its ID.</p>
+                <div class="doors">
+                    <a class="door" href="#/library"><span class="eyebrow">Library</span><strong>Folders of shorts</strong><p class="hint">The only copy of each video lives here.</p></a>
+                    <a class="door" href="#/dashboard"><span class="eyebrow">Dashboard</span><strong>Timelines by ID</strong><p class="hint">Place a short on many timelines without copying the file.</p></a>
+                </div>
+                <ol class="steps">
+                    <li><span>01</span><div><h2>Make a folder</h2><p class="hint">Group shorts the way you shoot them.</p></div></li>
+                    <li><span>02</span><div><h2>Add the videos</h2><p class="hint">A title becomes an ID, like morning-light. The same title again becomes morning-light-2.</p></div></li>
+                    <li><span>03</span><div><h2>Place that ID</h2><p class="hint">On the dashboard, create a timeline and type the ID. The video loads from the library.</p></div></li>
+                </ol>
+                <p class="stats">${folders} folders · ${shorts} shorts · ${timelines} timelines</p>
+                ${storage ? `<p class="hint">${esc(storage)}</p>` : ""}
+                <p class="hint" style="margin-top:8px">Saved in this browser, on this device. Export a zip when you want a copy you can move.</p>
+            </section>`;
+        }
+
+        async function showLibrary(token) {
+            if (token !== renderToken) return;
+            document.title = "Library · SshortVideos";
+            stage.innerHTML = `<section>
+                <p class="eyebrow">Library</p>
+                <h1>Folders</h1>
+                <p class="lede">Each folder holds shorts. A short is stored once, then reused by ID.</p>
+                <form id="newFolderForm" class="inline-form">
+                    <input name="name" placeholder="New folder name" maxlength="80" required autocomplete="off">
+                    <button class="btn btn-primary" type="submit">Create folder</button>
+                </form>
+                <input id="librarySearch" class="search" placeholder="Search folders" value="${esc(query.library)}" autocomplete="off">
+                <div id="list" class="grid-2"></div>
+            </section>`;
+            await paintFolders();
+        }
+
+        async function paintFolders() {
+            const token = ++listToken;
+            const [folders, shorts] = await Promise.all([
+                db.folders.orderBy("createdAt").reverse().toArray(),
+                db.shorts.toArray()
+            ]);
+            const list = document.getElementById("list");
+            if (!list || token !== listToken || state.route.name !== "library") return;
+            const counts = new Map();
+            shorts.forEach((short) => counts.set(short.folderId, (counts.get(short.folderId) || 0) + 1));
+            const q = query.library.trim().toLowerCase();
+            const visible = folders.filter((folder) => !q || folder.name.toLowerCase().includes(q));
+            if (!folders.length) {
+                list.innerHTML = emptyBlock("No folders yet", "Create one above, then add your shorts inside it.");
+                return;
+            }
+            if (!visible.length) {
+                list.innerHTML = emptyBlock("No matching folders", "Try a different search.");
+                return;
+            }
+            list.innerHTML = visible.map((folder) => folderCard(folder, counts.get(folder.id) || 0)).join("");
+        }
+
+        async function showFolder(token) {
+            const folder = state.route.id ? await db.folders.get(state.route.id) : null;
+            if (token !== renderToken) return;
+            if (!folder) return notFound("folder");
+            if (state.folderQueryFor !== folder.id) {
+                query.folder = "";
+                state.folderQueryFor = folder.id;
+            }
+            document.title = folder.name + " · SshortVideos";
+            stage.innerHTML = `<section id="dropZone" class="drop-target">
+                <a class="back" href="#/library">← Library</a>
+                <p class="eyebrow">Folder</p>
+                <input class="title-input" data-field="folder-name" data-id="${folder.id}" value="${esc(folder.name)}" maxlength="80" aria-label="Folder name">
+                <p class="lede">The ID is the title in lowercase, with spaces as dashes. A second short with the same title gets -2, then -3.</p>
+                <div class="tools">
+                    <button type="button" class="btn btn-primary" data-action="pick-files">Add shorts</button>
+                    <button type="button" class="btn btn-ghost" data-action="copy-folder-ids">Copy IDs</button>
+                    <button type="button" class="btn btn-danger" data-action="delete-folder" data-id="${folder.id}">Delete folder</button>
+                </div>
+                <p class="hint">Drop videos here. Playback stays in the library, so opening this folder does not duplicate anything.</p>
+                <input id="folderSearch" class="search" placeholder="Search titles or IDs" value="${esc(query.folder)}" autocomplete="off">
+                <div id="list" class="stack"></div>
+            </section>`;
+            await paintShorts();
+        }
+
+        async function paintShorts() {
+            const token = ++listToken;
+            const folderId = state.route.id;
+            const [shorts, folders, placementRows] = await Promise.all([
+                db.shorts.where("folderId").equals(folderId).toArray(),
+                db.folders.toArray(),
+                db.placements.toArray()
+            ]);
+            const list = document.getElementById("list");
+            if (!list || token !== listToken || state.route.name !== "folder" || state.route.id !== folderId) return;
+            const stats = placementStats(placementRows);
+            const q = query.folder.trim().toLowerCase();
+            const visible = shorts
+                .filter((short) => !q || short.title.toLowerCase().includes(q) || short.code.includes(q))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            if (!shorts.length) {
+                list.innerHTML = emptyBlock("No shorts in this folder", "Add a video. SshortVideos will stamp an ID from its title.");
+                return;
+            }
+            if (!visible.length) {
+                list.innerHTML = emptyBlock("No matching shorts", "Try the title or the ID.");
+                return;
+            }
+            list.innerHTML = visible.map((short) => shortCard(short, folders, stats)).join("");
+        }
+
+        async function showDashboard(token) {
+            if (token !== renderToken) return;
+            document.title = "Dashboard · SshortVideos";
+            stage.innerHTML = `<section>
+                <p class="eyebrow">Dashboard</p>
+                <h1>Timelines</h1>
+                <p class="lede">Create a timeline, then add shorts by ID. The video loads from the library and is not saved again.</p>
+                <form id="newTimelineForm" class="inline-form">
+                    <input name="name" placeholder="Timeline name" maxlength="120" autocomplete="off">
+                    <button class="btn btn-primary" type="submit">Create timeline</button>
+                </form>
+                <input id="dashboardSearch" class="search" placeholder="Search timelines or IDs" value="${esc(query.dashboard)}" autocomplete="off">
+                <div id="list" class="stack"></div>
+            </section>`;
+            await paintTimelines();
+        }
+
+        async function paintTimelines() {
+            const token = ++listToken;
+            const [timelines, placements] = await Promise.all([
+                db.timelines.orderBy("lastModified").reverse().toArray(),
+                db.placements.toArray()
+            ]);
+            const list = document.getElementById("list");
+            if (!list || token !== listToken || state.route.name !== "dashboard") return;
+            const ordered = placements.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+            const byTimeline = new Map();
+            ordered.forEach((placement) => {
+                if (!byTimeline.has(placement.timelineId)) byTimeline.set(placement.timelineId, []);
+                byTimeline.get(placement.timelineId).push(placement);
+            });
+            const q = query.dashboard.trim().toLowerCase();
+            const visible = timelines.filter((timeline) => {
+                if (!q) return true;
+                if ((timeline.title || "").toLowerCase().includes(q)) return true;
+                return (byTimeline.get(timeline.id) || []).some((placement) => placement.code.includes(q));
+            });
+            if (!timelines.length) {
+                list.innerHTML = emptyBlock("No timelines yet", "Name one above. Then place shorts by their IDs.");
+                return;
+            }
+            if (!visible.length) {
+                list.innerHTML = emptyBlock("No matching timelines", "Search the timeline name or a short ID.");
+                return;
+            }
+            list.innerHTML = visible.map((timeline) => timelineCard(timeline, byTimeline.get(timeline.id) || [])).join("");
+        }
+
+        async function showTimeline(token, focusComposer) {
+            const timeline = state.route.id ? await db.timelines.get(state.route.id) : null;
+            if (token !== renderToken) return;
+            if (!timeline) return notFound("timeline");
+            const placements = await placementsFor(timeline.id);
+            if (token !== renderToken) return;
+            libraryIndex = await db.shorts.toArray();
+            const byCode = new Map(libraryIndex.map((short) => [short.code, short]));
+            const codes = [...new Set(placements.map((item) => item.code))];
+            const urls = new Map();
+            await Promise.all(codes.map(async (code) => { urls.set(code, await ensureUrl(code)); }));
+            if (token !== renderToken) return;
+            const localCount = new Map();
+            placements.forEach((item) => localCount.set(item.code, (localCount.get(item.code) || 0) + 1));
+            document.title = (timeline.title || "Timeline") + " · SshortVideos";
+            const slots = placements.map((item, index) => {
+                const meta = byCode.get(item.code);
+                const url = urls.get(item.code) || "";
+                const facts = meta
+                    ? [meta.title, formatDuration(meta.duration), meta.bytes ? formatBytes(meta.bytes) : "", localCount.get(item.code) > 1 ? `Placed ${localCount.get(item.code)} times here, one file` : "One library file"].filter(Boolean).join(" · ")
+                    : "This ID is no longer in the library.";
+                const media = url
+                    ? `<video class="player${timeline.compact ? " is-compact" : ""}" src="${url}" controls playsinline preload="metadata"></video>`
+                    : `<div class="missing"><p>No library file for <strong>${esc(item.code)}</strong>.</p><button type="button" class="btn btn-tiny btn-danger" data-action="remove-placement" data-id="${item.id}">Remove</button></div>`;
+                return `<article class="slot" data-id="${item.id}">
+                    <div class="slot-top">
+                        <button type="button" class="drag-handle" aria-label="Drag to reorder">↕</button>
+                        <span class="index">${String(index + 1).padStart(2, "0")}</span>
+                        <button type="button" class="id-chip" data-action="copy" data-value="${esc(item.code)}"><strong>${esc(item.code)}</strong><em>Copy</em></button>
+                        <button type="button" class="btn btn-tiny btn-danger" data-action="remove-placement" data-id="${item.id}">Remove</button>
+                    </div>
+                    ${media}
+                    <p class="meta">${esc(facts)}</p>
+                    <textarea data-field="note" data-id="${item.id}" maxlength="5000" placeholder="Note for this spot">${esc(item.note || "")}</textarea>
+                </article>`;
+            }).join("");
+            destroySortable();
+            stage.innerHTML = `<section>
+                <a class="back" href="#/dashboard">← Dashboard</a>
+                <p class="eyebrow">Timeline</p>
+                <input class="title-input" data-field="timeline-title" data-id="${timeline.id}" value="${esc(timeline.title || "")}" maxlength="120" aria-label="Timeline name">
+                <div class="tools">
+                    <button type="button" class="btn btn-primary" data-action="open-reel">View series</button>
+                    <button type="button" id="compactBtn" class="btn btn-ghost" data-action="toggle-compact">${timeline.compact ? "Full height" : "Compact"}</button>
+                    <button type="button" class="btn btn-ghost" data-action="copy-timeline-ids">Copy IDs</button>
+                    <button type="button" class="btn btn-ghost" data-action="copy-notes">Copy notes</button>
+                    <button type="button" id="exportOneBtn" class="btn btn-ghost" data-action="export-one">Export timeline</button>
+                    <button type="button" class="btn btn-danger" data-action="delete-timeline" data-id="${timeline.id}">Delete timeline</button>
+                </div>
+                <form id="addForm" class="add-form">
+                    <label class="lbl" for="clipId">Short ID</label>
+                    <div class="inline-form">
+                        <input id="clipId" placeholder="morning-light" autocomplete="off" autocapitalize="off" spellcheck="false">
+                        <button class="btn btn-primary" type="submit">Add to timeline</button>
+                    </div>
+                    <p class="hint">Paste an ID or a title. The timeline stores the ID, not a second copy of the video.</p>
+                    <div id="suggest"></div>
+                </form>
+                <button type="button" class="btn btn-ghost" data-action="toggle-picker">Browse library IDs</button>
+                <div id="picker" class="picker" hidden></div>
+                <div id="list" class="stack" style="margin-top:14px">${slots || emptyBlock("Nothing placed yet", "Add a short ID above and the video will load here.")}</div>
+            </section>`;
+            document.querySelectorAll("#list textarea").forEach(fit);
+            document.querySelectorAll("#list video").forEach((video) => {
+                video.addEventListener("error", () => {
+                    if (video.nextElementSibling && video.nextElementSibling.classList.contains("warn")) return;
+                    const note = document.createElement("p");
+                    note.className = "warn";
+                    note.textContent = "This browser can't play that file. It is still stored once in the library.";
+                    video.after(note);
+                });
+            });
+            initSortable();
+            if (focusComposer) document.getElementById("clipId")?.focus();
+        }
+
+        function initSortable() {
+            const el = document.getElementById("list");
+            if (!el || !window.Sortable || !el.querySelector(".slot")) return;
+            sortableInstance = Sortable.create(el, {
+                handle: ".drag-handle",
+                animation: 180,
+                ghostClass: "sortable-ghost",
+                onEnd: async () => {
+                    const timelineId = state.route.id;
+                    const items = [...el.querySelectorAll(".slot")];
+                    await Promise.all(items.map((item, index) => db.placements.update(Number(item.dataset.id), { sortOrder: (index + 1) * 1000 })));
+                    await touchTimeline(timelineId);
+                    items.forEach((item, index) => {
+                        const badge = item.querySelector(".index");
+                        if (badge) badge.textContent = String(index + 1).padStart(2, "0");
+                    });
+                }
+            });
+        }
+
+        async function renderFromHash() {
+            const token = ++renderToken;
+            dragDepth = 0;
+            closeReel();
+            destroySortable();
+            if (!location.hash) history.replaceState(null, "", "#/");
+            state.route = parseRoute();
+            markNav();
+            syncHeader();
+            try {
+                if (state.route.name === "home") await showHome(token);
+                else if (state.route.name === "library") await showLibrary(token);
+                else if (state.route.name === "folder") await showFolder(token);
+                else if (state.route.name === "dashboard") await showDashboard(token);
+                else await showTimeline(token, true);
+                if (token === renderToken) syncHeader();
+            } catch (err) {
+                if (token === renderToken) showFatal(err);
+            }
+        }
+
+        async function createFolder(value) {
+            const name = cleanName(value, 80);
+            if (!name) return toast("Name the folder first.");
+            const folders = await db.folders.toArray();
+            if (folders.some((folder) => folder.name.toLowerCase() === name.toLowerCase())) {
+                return toast("You already have a folder with that name.");
+            }
+            const id = await db.folders.add({ name, createdAt: Date.now() });
+            location.hash = "#/folder/" + id;
+        }
+
+        async function createTimeline(value) {
+            const title = cleanName(value, 120) || "Untitled timeline";
+            const id = await db.timelines.add({ title, lastModified: Date.now(), compact: false });
+            location.hash = "#/timeline/" + id;
+        }
+
+        async function saveFolderName(id, value, finalize) {
+            const name = cleanName(value, 80);
+            const numericId = Number(id);
+            if (!name) {
+                if (!finalize) return;
+                const folder = await db.folders.get(numericId);
+                const input = document.querySelector(`[data-field="folder-name"][data-id="${id}"]`);
+                if (folder && input) input.value = folder.name;
+                toast("Folder name can't be empty.");
+                return;
+            }
+            const folders = await db.folders.toArray();
+            if (folders.some((folder) => folder.id !== numericId && folder.name.toLowerCase() === name.toLowerCase())) {
+                if (finalize) toast("Another folder already uses that name.");
+                return;
+            }
+            await db.folders.update(numericId, { name });
+            document.title = name + " · SshortVideos";
+        }
+
+        async function saveTimelineTitle(id, value, finalize) {
+            const numericId = Number(id);
+            const name = cleanName(value, 120);
+            if (!name) {
+                if (!finalize) return;
+                await db.timelines.update(numericId, { title: "Untitled timeline", lastModified: Date.now() });
+                const input = document.querySelector(`[data-field="timeline-title"][data-id="${id}"]`);
+                if (input) input.value = "Untitled timeline";
+                document.title = "Untitled timeline · SshortVideos";
+                return;
+            }
+            await db.timelines.update(numericId, { title: name, lastModified: Date.now() });
+            document.title = name + " · SshortVideos";
+        }
+
+        async function saveShortTitle(id, value, finalize) {
+            const numericId = Number(id);
+            const title = cleanName(value, 120);
+            const row = await db.shorts.get(numericId);
+            if (!row) return;
+            if (!title) {
+                if (!finalize) return;
+                const input = document.querySelector(`[data-field="short-title"][data-id="${id}"]`);
+                if (input) input.value = row.title;
+                toast("Title can't be empty. The ID stays " + row.code + ".");
+                return;
+            }
+            if (title === row.title) return;
+            await db.shorts.update(numericId, { title });
+            const cached = libraryIndex.find((short) => short.id === numericId);
+            if (cached) cached.title = title;
+        }
+
+        async function saveNote(id, value) {
+            await db.placements.update(Number(id), { note: String(value || "").slice(0, 5000) });
+            if (state.route.name === "timeline") await touchTimeline(state.route.id);
+        }
+
+        async function addFiles(fileList, folderId) {
+            if (ioBusy) return toast("Wait for the current task to finish.");
+            const all = [...fileList];
+            const files = all.filter(isVideoFile);
+            if (!files.length) return toast(all.length ? "SshortVideos only keeps video files." : "Choose a video.");
+            const skipped = all.length - files.length;
+            setBusy(true);
+            showIO("Adding shorts", "Reading the first video…", 0, "Each file is saved once in this browser.");
+            await acquireWakeLock();
+            let added = 0;
+            const made = [];
+            try {
+                for (let i = 0; i < files.length; i++) {
+                    const file = files[i];
+                    const title = titleFromName(file.name);
+                    showIO("Adding shorts", title, Math.round((i / files.length) * 100));
+                    const code = await uniqueCode(title);
+                    const duration = await probeDuration(file);
+                    const ext = extOf(file.name) || (file.type === "video/webm" ? "webm" : file.type === "video/quicktime" ? "mov" : "mp4");
+                    await db.transaction("rw", db.shorts, db.media, async () => {
+                        await db.shorts.add({
+                            folderId,
+                            code,
+                            title,
+                            mimeType: file.type || mimeFromExt(ext),
+                            ext,
+                            bytes: file.size,
+                            duration,
+                            createdAt: Date.now()
+                        });
+                        await db.media.put({ code, blob: file });
+                    });
+                    added++;
+                    made.push(code);
+                    showIO("Adding shorts", code, Math.round((added / files.length) * 100));
+                }
+            } catch (err) {
+                console.error(err);
+                const message = err && err.name === "QuotaExceededError"
+                    ? "This device doesn't have enough free space for that video."
+                    : ((err && err.message) || "Could not save the video.");
+                alert(message);
+            } finally {
+                hideIO();
+                await releaseWakeLock();
+                setBusy(false);
+            }
+            if (added) {
+                const extra = skipped ? " " + skipped + " other file" + (skipped === 1 ? " was" : "s were") + " skipped." : "";
+                toast("Saved " + made.join(", ") + "." + extra);
+            }
+            if (state.route.name === "folder" && state.route.id === folderId) await paintShorts();
+        }
+
+        async function addPlacement(raw) {
+            if (addLock || ioBusy || state.route.name !== "timeline") return;
+            const typed = String(raw || "").trim();
+            if (!typed) return toast("Type a short ID or its title.");
+            addLock = true;
+            try {
+                const short = await findShort(typed);
+                if (!short) return toast("No short uses that ID.");
+                const rows = await placementsFor(state.route.id);
+                const sortOrder = rows.length ? rows[rows.length - 1].sortOrder + 1000 : 1000;
+                await db.placements.add({ timelineId: state.route.id, code: short.code, sortOrder, note: "" });
+                await touchTimeline(state.route.id);
+                const token = renderToken;
+                await showTimeline(token);
+                document.querySelector("#list .slot:last-child")?.scrollIntoView({ block: "center" });
+                document.getElementById("clipId")?.focus({ preventScroll: true });
+                toast("Added " + short.title + " · " + short.code);
+            } finally {
+                addLock = false;
+            }
+        }
+
+        async function previewShort(code, button) {
+            const host = button.closest(".player-shell");
+            if (!host) return;
+            host.innerHTML = `<p class="loading">Opening…</p>`;
+            const url = await ensureUrl(code);
+            if (!url) {
+                host.innerHTML = `<p class="warn">That file is missing from storage.</p>`;
+                return;
+            }
+            const video = document.createElement("video");
+            video.className = "player";
+            video.controls = true;
+            video.playsInline = true;
+            video.src = url;
+            host.replaceChildren(video);
+            video.play().catch(() => {});
+        }
+
+        async function copyText(text, message) {
+            const value = String(text || "");
+            if (!value) return;
+            try {
+                await navigator.clipboard.writeText(value);
+            } catch (err) {
+                const area = document.createElement("textarea");
+                area.value = value;
+                document.body.appendChild(area);
+                area.select();
+                document.execCommand("copy");
+                area.remove();
+            }
+            toast(message || "Copied.");
+        }
+
+        async function copyFolderIds() {
+            const shorts = await db.shorts.where("folderId").equals(state.route.id).toArray();
+            const q = query.folder.trim().toLowerCase();
+            const visible = shorts
+                .filter((short) => !q || short.title.toLowerCase().includes(q) || short.code.includes(q))
+                .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            if (!visible.length) return toast("No IDs to copy.");
+            await copyText(visible.map((short) => short.code).join("\n"), "Copied " + visible.length + " ID" + (visible.length === 1 ? "" : "s") + ".");
+        }
+
+        async function copyTimelineIds() {
+            const rows = await placementsFor(state.route.id);
+            if (!rows.length) return toast("This timeline has no shorts yet.");
+            await copyText(rows.map((row) => row.code).join("\n"), "Copied the ID list.");
+        }
+
+        async function copyNotes() {
+            const rows = await placementsFor(state.route.id);
+            const notes = rows.map((row) => (row.note || "").trim()).filter(Boolean);
+            if (!notes.length) return toast("No notes on this timeline.");
+            await copyText(notes.join("\n\n---\n\n"), "Copied " + notes.length + " note" + (notes.length === 1 ? "" : "s") + ".");
+        }
+
+        async function toggleCompact() {
+            const timeline = await db.timelines.get(state.route.id);
+            if (!timeline) return;
+            const compact = !timeline.compact;
+            await db.timelines.update(timeline.id, { compact });
+            document.querySelectorAll("#list .player").forEach((video) => video.classList.toggle("is-compact", compact));
+            const button = document.getElementById("compactBtn");
+            if (button) button.textContent = compact ? "Full height" : "Compact";
+        }
+
+        async function togglePicker() {
+            const panel = document.getElementById("picker");
+            if (!panel) return;
+            const willOpen = panel.hidden;
+            panel.hidden = !willOpen;
+            if (!willOpen) return;
+            const folders = await db.folders.toArray();
+            if (state.route.name !== "timeline" || !document.body.contains(panel)) return;
+            panel.innerHTML = pickerHtml(folders);
+        }
+
+        async function moveShort(id, folderId) {
+            await db.shorts.update(Number(id), { folderId: Number(folderId) });
+            toast("Moved into the other folder.");
+            await paintShorts();
+        }
+
+        async function deleteShort(id) {
+            const short = await db.shorts.get(Number(id));
+            if (!short) return;
+            const times = await db.placements.where("code").equals(short.code).count();
+            const extra = times ? " It is placed " + times + " time" + (times === 1 ? "" : "s") + ". Those spots will show as missing." : "";
+            if (!confirm('Delete "' + short.title + '" (' + short.code + ")?" + extra)) return;
+            await db.transaction("rw", db.shorts, db.media, async () => {
+                await db.media.delete(short.code);
+                await db.shorts.delete(short.id);
+            });
+            forgetUrl(short.code);
+            libraryIndex = libraryIndex.filter((item) => item.id !== short.id);
+            await paintShorts();
+            toast("Deleted " + short.code);
+        }
+
+        async function deleteFolder(id) {
+            const folder = await db.folders.get(Number(id));
+            if (!folder) return;
+            const shorts = await db.shorts.where("folderId").equals(folder.id).toArray();
+            const message = shorts.length
+                ? 'Delete "' + folder.name + '" and its ' + shorts.length + " short" + (shorts.length === 1 ? "" : "s") + "? Timeline spots that use them will show as missing."
+                : 'Delete the empty folder "' + folder.name + '"?';
+            if (!confirm(message)) return;
+            await db.transaction("rw", db.shorts, db.media, db.folders, async () => {
+                for (const short of shorts) {
+                    await db.media.delete(short.code);
+                    await db.shorts.delete(short.id);
+                }
+                await db.folders.delete(folder.id);
+            });
+            shorts.forEach((short) => forgetUrl(short.code));
+            location.hash = "#/library";
+        }
+
+        async function deleteTimeline(id) {
+            const timeline = await db.timelines.get(Number(id));
+            if (!timeline) return;
+            if (!confirm('Delete the timeline "' + (timeline.title || "Untitled timeline") + '"? Shorts in the library stay.')) return;
+            await db.placements.where("timelineId").equals(timeline.id).delete();
+            await db.timelines.delete(timeline.id);
+            location.hash = "#/dashboard";
+        }
+
+        function setReelCount() {
+            const track = document.getElementById("reelTrack");
+            const count = document.getElementById("reelCount");
+            if (!track || !count || !track.clientHeight) return;
+            const index = Math.min(track.children.length, Math.max(1, Math.round(track.scrollTop / track.clientHeight) + 1));
+            count.textContent = index + " / " + track.children.length;
+        }
+
+        function watchReel() {
+            const track = document.getElementById("reelTrack");
+            if (reelObserver) reelObserver.disconnect();
+            reelObserver = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    const video = entry.target.querySelector("video");
+                    if (!video) return;
+                    if (entry.isIntersecting && entry.intersectionRatio >= 0.7) {
+                        video.muted = reelMuted;
+                        video.play().catch(() => {});
+                    } else {
+                        video.pause();
+                    }
+                });
+                setReelCount();
+            }, { root: track, threshold: [0.7] });
+            track.querySelectorAll(".reel-slide").forEach((slide) => reelObserver.observe(slide));
+        }
+
+        function onReelWheel(event) {
+            const track = document.getElementById("reelTrack");
+            if (!track || !event.deltaY) return;
+            event.preventDefault();
+            if (reelWheelLock) return;
+            reelWheelLock = true;
+            stepReel(event.deltaY > 0 ? 1 : -1);
+            setTimeout(() => { reelWheelLock = false; }, 520);
+        }
+
+        async function openReel() {
+            if (!state.route || state.route.name !== "timeline") return;
+            const token = ++reelToken;
+            const placements = await placementsFor(state.route.id);
+            if (token !== reelToken) return;
+            if (!placements.length) return toast("Add a short before viewing the series.");
+            const shorts = await db.shorts.toArray();
+            if (token !== reelToken) return;
+            const byCode = new Map(shorts.map((short) => [short.code, short]));
+            const slides = [];
+            for (const item of placements) {
+                const meta = byCode.get(item.code);
+                slides.push({
+                    url: await ensureUrl(item.code),
+                    code: item.code,
+                    title: meta ? meta.title : "Missing short",
+                    note: item.note || ""
+                });
+                if (token !== reelToken) return;
+            }
+            const track = document.getElementById("reelTrack");
+            track.innerHTML = slides.map((slide, index) => {
+                const media = slide.url
+                    ? `<video src="${slide.url}" playsinline loop preload="metadata" ${reelMuted ? "muted" : ""}></video>`
+                    : `<div class="reel-missing"><p>No library file for ${esc(slide.code)}.</p></div>`;
+                const note = slide.note ? `<p class="reel-note">${esc(slide.note)}</p>` : "";
+                const hint = index === 0 && slides.length > 1 ? `<p class="reel-hint">Scroll for the next video</p>` : "";
+                return `<section class="reel-slide" data-action="toggle-reel-video">
+                    ${media}
+                    <div class="reel-caption">
+                        <p class="reel-title">${esc(slide.title)}</p>
+                        <p class="reel-id">${esc(slide.code)}</p>
+                        ${note}
+                        ${hint}
+                        <p class="reel-tap">Tap to play</p>
+                    </div>
+                </section>`;
+            }).join("");
+            document.querySelectorAll("#list video").forEach((video) => video.pause());
+            const reel = document.getElementById("reel");
+            reel.hidden = false;
+            document.body.classList.add("reel-open");
+            if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            track.scrollTop = 0;
+            document.getElementById("reelCount").textContent = "1 / " + slides.length;
+            document.getElementById("reelSound").textContent = reelMuted ? "Sound off" : "Sound on";
+            setReelClean(false);
+            track.addEventListener("wheel", onReelWheel, { passive: false });
+            watchReel();
+            const first = track.querySelector("video");
+            if (!first) return;
+            first.muted = reelMuted;
+            try {
+                await first.play();
+            } catch (err) {
+                first.muted = true;
+                reelMuted = true;
+                const sound = document.getElementById("reelSound");
+                if (sound) sound.textContent = "Sound off";
+                try {
+                    await first.play();
+                } catch (err2) {
+                    const slide = first.closest(".reel-slide");
+                    if (slide) slide.classList.add("needs-tap");
+                }
+            }
+        }
+
+        function closeReel() {
+            reelToken++;
+            const reel = document.getElementById("reel");
+            if (!reel || reel.hidden) return;
+            if (reelObserver) {
+                reelObserver.disconnect();
+                reelObserver = null;
+            }
+            const track = document.getElementById("reelTrack");
+            track.removeEventListener("wheel", onReelWheel);
+            track.querySelectorAll("video").forEach((video) => {
+                video.pause();
+                video.removeAttribute("src");
+                video.load();
+            });
+            track.innerHTML = "";
+            reel.classList.remove("is-clean");
+            reelClean = false;
+            clearTimeout(reelCleanTimer);
+            const hint = document.getElementById("reelCleanHint");
+            if (hint) hint.hidden = true;
+            if (document.fullscreenElement === reel) document.exitFullscreen().catch(() => {});
+            reel.hidden = true;
+            document.body.classList.remove("reel-open");
+        }
+
+        function setReelClean(on) {
+            if (!on && reelClean) reelCleanLeftAt = Date.now();
+            reelClean = !!on;
+            const reel = document.getElementById("reel");
+            const hint = document.getElementById("reelCleanHint");
+            const button = document.getElementById("reelClean");
+            if (button) button.textContent = reelClean ? "Show controls" : "Full screen";
+            if (!reel) return;
+            reel.classList.toggle("is-clean", reelClean);
+            clearTimeout(reelCleanTimer);
+            if (hint) hint.hidden = true;
+            if (reelClean) {
+                if (hint) {
+                    hint.hidden = false;
+                    reelCleanTimer = setTimeout(() => { hint.hidden = true; }, 1600);
+                }
+                if (!document.fullscreenElement && reel.requestFullscreen) {
+                    reel.requestFullscreen().catch(() => {});
+                }
+            } else if (document.fullscreenElement === reel) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }
+
+        function toggleReelVideo(target) {
+            const slide = target.closest(".reel-slide");
+            const video = slide ? slide.querySelector("video") : null;
+            if (reelClean) {
+                setReelClean(false);
+                if (video && video.paused) video.play().then(() => slide.classList.remove("needs-tap")).catch(() => {});
+                return;
+            }
+            if (!video) return;
+            if (video.paused) {
+                video.play().then(() => slide.classList.remove("needs-tap")).catch(() => {});
+            } else {
+                video.pause();
+            }
+        }
+
+        function toggleReelSound() {
+            reelMuted = !reelMuted;
+            document.querySelectorAll("#reelTrack video").forEach((video) => { video.muted = reelMuted; });
+            const button = document.getElementById("reelSound");
+            if (button) button.textContent = reelMuted ? "Sound off" : "Sound on";
+        }
+
+        function stepReel(direction) {
+            const track = document.getElementById("reelTrack");
+            if (!track || !track.clientHeight || !track.children.length) return;
+            const index = Math.round(track.scrollTop / track.clientHeight);
+            const next = Math.max(0, Math.min(track.children.length - 1, index + direction));
+            track.scrollTop = next * track.clientHeight;
+            setReelCount();
+        }
+
+        async function removePlacement(id) {
+            const row = await db.placements.get(Number(id));
+            if (!row) return;
+            if (!confirm("Remove this spot from the timeline? The library file stays.")) return;
+            await db.placements.delete(row.id);
+            await touchTimeline(row.timelineId);
+            const y = window.scrollY;
+            await showTimeline(renderToken);
+            window.scrollTo(0, y);
+        }
+
+        function showIO(title, detail, pct, hint) {
+            const overlay = document.getElementById("io");
+            if (!overlay) return;
+            overlay.hidden = false;
+            document.getElementById("ioTitle").textContent = title || "Working";
+            document.getElementById("ioDetail").textContent = detail || "";
+            document.getElementById("ioBar").style.width = Math.max(0, Math.min(100, pct || 0)) + "%";
+            if (hint != null) document.getElementById("ioHint").textContent = hint;
+        }
+
+        function hideIO() {
+            const overlay = document.getElementById("io");
+            if (overlay) overlay.hidden = true;
+        }
+
+        function setBusy(busy) {
+            ioBusy = busy;
+            document.querySelectorAll("#exportAllBtn, #importBtn, #exportOneBtn").forEach((button) => { button.disabled = busy; });
+        }
+
+        async function acquireWakeLock() {
+            try {
+                if (navigator.wakeLock && navigator.wakeLock.request) wakeLockSentinel = await navigator.wakeLock.request("screen");
+            } catch (err) {}
+        }
+
+        async function releaseWakeLock() {
+            try {
+                if (wakeLockSentinel) {
+                    await wakeLockSentinel.release();
+                    wakeLockSentinel = null;
+                }
+            } catch (err) {}
+        }
+
+        function yieldToMain() {
+            if (typeof scheduler !== "undefined" && typeof scheduler.yield === "function") return scheduler.yield();
+            return new Promise((resolve) => setTimeout(resolve, 0));
+        }
+
+        async function yieldIfDue(force) {
+            const now = Date.now();
+            if (!force && now < nextYieldAt) return;
+            await yieldToMain();
+            nextYieldAt = Date.now() + 48;
+        }
+
+        const CRC_TABLE = (() => {
+            const table = new Uint32Array(256);
+            for (let n = 0; n < 256; n++) {
+                let c = n;
+                for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+                table[n] = c >>> 0;
+            }
+            return table;
+        })();
+
+        function crc32Update(crc, data) {
+            let c = crc;
+            for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xFF] ^ (c >>> 8);
+            return c >>> 0;
+        }
+
+        async function crc32OfAsync(data) {
+            let c = 0xFFFFFFFF;
+            const step = 1024 * 1024;
+            for (let i = 0; i < data.length; i += step) {
+                c = crc32Update(c, data.subarray(i, Math.min(data.length, i + step)));
+                await yieldIfDue(false);
+            }
+            return (c ^ 0xFFFFFFFF) >>> 0;
+        }
+
+        function dosDateTime(date) {
+            const d = date || new Date();
+            const year = Math.max(1980, d.getFullYear());
+            const time = ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | (Math.floor(d.getSeconds() / 2) & 31);
+            const day = ((Math.min(year, 2107) - 1980) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31);
+            return { time, date: day };
+        }
+
+        function readU16(bytes, offset) {
+            return bytes[offset] | (bytes[offset + 1] << 8);
+        }
+
+        function readU32(bytes, offset) {
+            return (bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24)) >>> 0;
+        }
+
+        function readU64(bytes, offset) {
+            const lo = readU32(bytes, offset);
+            const hi = readU32(bytes, offset + 4);
+            const value = hi * 0x100000000 + lo;
+            if (!Number.isSafeInteger(value)) throw new Error("This zip is too large for this browser.");
+            return value;
+        }
+
+        function decodeZipName(bytes, flags) {
+            if (flags & 0x800) return textDecoder.decode(bytes);
+            try { return new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+            catch (err) {
+                let out = "";
+                for (let i = 0; i < bytes.length; i++) out += String.fromCharCode(bytes[i]);
+                return out;
+            }
+        }
+
+        function stripBom(text) {
+            return text && text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
+        }
+
+        class ChunkSink {
+            constructor() {
+                this.chunks = [];
+                this.cursor = 0;
+                this.size = 0;
+            }
+            async seek(pos) {
+                if (pos < 0 || pos > this.size) throw new Error("Could not write the export.");
+                this.cursor = pos;
+            }
+            async write(bytes) {
+                if (!bytes || !bytes.length) return;
+                const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+                if (this.cursor === this.size) {
+                    this.chunks.push(new Uint8Array(data));
+                    this.cursor += data.length;
+                    this.size = this.cursor;
+                    return;
+                }
+                let pos = this.cursor;
+                let offset = 0;
+                while (offset < data.length) {
+                    if (pos === this.size) {
+                        this.chunks.push(new Uint8Array(data.subarray(offset)));
+                        this.size += data.length - offset;
+                        pos = this.size;
+                        break;
+                    }
+                    let seen = 0;
+                    let index = 0;
+                    for (; index < this.chunks.length; index++) {
+                        const next = seen + this.chunks[index].length;
+                        if (pos < next) break;
+                        seen = next;
+                    }
+                    const chunk = this.chunks[index];
+                    const local = pos - seen;
+                    const take = Math.min(chunk.length - local, data.length - offset);
+                    chunk.set(data.subarray(offset, offset + take), local);
+                    pos += take;
+                    offset += take;
+                }
+                this.cursor = pos;
+            }
+            toBlob() { return new Blob(this.chunks, { type: "application/zip" }); }
+        }
+
+        class StoredZipWriter {
+            constructor(sink) {
+                this.sink = sink;
+                this.offset = 0;
+                this.pos = 0;
+                this.entries = [];
+                this.current = null;
+                this.closed = false;
+            }
+            async _append(bytes) {
+                if (this.pos !== this.offset) {
+                    await this.sink.seek(this.offset);
+                    this.pos = this.offset;
+                }
+                await this.sink.write(bytes);
+                this.pos += bytes.length;
+                this.offset = this.pos;
+            }
+            async _patch(at, bytes) {
+                await this.sink.seek(at);
+                this.pos = at;
+                await this.sink.write(bytes);
+                this.pos = at + bytes.length;
+            }
+            async beginFile(path) {
+                const nameBytes = textEncoder.encode(path);
+                if (nameBytes.length > 0xFFFF) throw new Error("A file name in this export is too long.");
+                const stamp = dosDateTime(new Date());
+                const headerPos = this.offset;
+                const header = new Uint8Array(30 + nameBytes.length);
+                const view = new DataView(header.buffer);
+                view.setUint32(0, 0x04034b50, true);
+                view.setUint16(4, 20, true);
+                view.setUint16(6, 0x0800, true);
+                view.setUint16(8, 0, true);
+                view.setUint16(10, stamp.time, true);
+                view.setUint16(12, stamp.date, true);
+                view.setUint16(26, nameBytes.length, true);
+                header.set(nameBytes, 30);
+                this.current = {
+                    nameBytes, headerPos, crc: 0xFFFFFFFF, size: 0,
+                    time: stamp.time, date: stamp.date, zip64Offset: headerPos >= 0xFFFFFFFF
+                };
+                await this._append(header);
+            }
+            async appendFile(bytes) {
+                if (!this.current) throw new Error("Export writer is not ready.");
+                if (!bytes || !bytes.length) return;
+                if (this.current.size + bytes.length >= 0xFFFFFFFF) throw new Error("One short is larger than 4GB, so it can't go in the zip.");
+                this.current.crc = crc32Update(this.current.crc, bytes);
+                this.current.size += bytes.length;
+                await this._append(bytes);
+            }
+            async endFile() {
+                const cur = this.current;
+                if (!cur) throw new Error("Export writer is not ready.");
+                const crc = (cur.crc ^ 0xFFFFFFFF) >>> 0;
+                const patch = new Uint8Array(12);
+                const view = new DataView(patch.buffer);
+                view.setUint32(0, crc, true);
+                view.setUint32(4, cur.size, true);
+                view.setUint32(8, cur.size, true);
+                await this._patch(cur.headerPos + 14, patch);
+                this.entries.push({
+                    nameBytes: cur.nameBytes, crc, size: cur.size, offset: cur.headerPos,
+                    time: cur.time, date: cur.date, zip64Offset: cur.zip64Offset
+                });
+                this.current = null;
+            }
+            async addBytes(path, bytes) {
+                await this.beginFile(path);
+                const step = 1024 * 1024;
+                for (let i = 0; i < bytes.length; i += step) {
+                    await this.appendFile(bytes.subarray(i, Math.min(bytes.length, i + step)));
+                    await yieldIfDue(false);
+                }
+                await this.endFile();
+            }
+            async addText(path, text) { await this.addBytes(path, textEncoder.encode(text)); }
+            cdRecord(entry) {
+                const extra = entry.zip64Offset ? new Uint8Array(12) : new Uint8Array(0);
+                if (entry.zip64Offset) {
+                    const extraView = new DataView(extra.buffer);
+                    extraView.setUint16(0, 1, true);
+                    extraView.setUint16(2, 8, true);
+                    extraView.setBigUint64(4, BigInt(entry.offset), true);
+                }
+                const buf = new Uint8Array(46);
+                const view = new DataView(buf.buffer);
+                const version = entry.zip64Offset ? 45 : 20;
+                view.setUint32(0, 0x02014b50, true);
+                view.setUint16(4, version, true);
+                view.setUint16(6, version, true);
+                view.setUint16(8, 0x0800, true);
+                view.setUint16(12, entry.time, true);
+                view.setUint16(14, entry.date, true);
+                view.setUint32(16, entry.crc >>> 0, true);
+                view.setUint32(20, entry.size, true);
+                view.setUint32(24, entry.size, true);
+                view.setUint16(28, entry.nameBytes.length, true);
+                view.setUint16(30, extra.length, true);
+                view.setUint32(42, entry.zip64Offset ? 0xFFFFFFFF : entry.offset, true);
+                return { buf, extra };
+            }
+            async finish() {
+                if (this.current) throw new Error("Export ended before a file was finished.");
+                const cdStart = this.offset;
+                for (let i = 0; i < this.entries.length; i++) {
+                    const record = this.cdRecord(this.entries[i]);
+                    await this._append(record.buf);
+                    await this._append(this.entries[i].nameBytes);
+                    if (record.extra.length) await this._append(record.extra);
+                }
+                const cdSize = this.offset - cdStart;
+                const count = this.entries.length;
+                const needZip64 = count >= 0xFFFF || cdStart >= 0xFFFFFFFF || cdSize >= 0xFFFFFFFF || this.entries.some((entry) => entry.zip64Offset);
+                if (needZip64) {
+                    const z64Offset = this.offset;
+                    const z64 = new Uint8Array(56);
+                    const z64View = new DataView(z64.buffer);
+                    z64View.setUint32(0, 0x06064b50, true);
+                    z64View.setBigUint64(4, 44n, true);
+                    z64View.setUint16(12, 45, true);
+                    z64View.setUint16(14, 45, true);
+                    z64View.setBigUint64(24, BigInt(count), true);
+                    z64View.setBigUint64(32, BigInt(count), true);
+                    z64View.setBigUint64(40, BigInt(cdSize), true);
+                    z64View.setBigUint64(48, BigInt(cdStart), true);
+                    await this._append(z64);
+                    const locator = new Uint8Array(20);
+                    const locatorView = new DataView(locator.buffer);
+                    locatorView.setUint32(0, 0x07064b50, true);
+                    locatorView.setBigUint64(8, BigInt(z64Offset), true);
+                    locatorView.setUint32(16, 1, true);
+                    await this._append(locator);
+                }
+                const eocd = new Uint8Array(22);
+                const eocdView = new DataView(eocd.buffer);
+                eocdView.setUint32(0, 0x06054b50, true);
+                eocdView.setUint16(8, count >= 0xFFFF ? 0xFFFF : count, true);
+                eocdView.setUint16(10, count >= 0xFFFF ? 0xFFFF : count, true);
+                eocdView.setUint32(12, cdSize >= 0xFFFFFFFF ? 0xFFFFFFFF : cdSize, true);
+                eocdView.setUint32(16, cdStart >= 0xFFFFFFFF ? 0xFFFFFFFF : cdStart, true);
+                await this._append(eocd);
+                await this.sink.close();
+                this.closed = true;
+            }
+            async abort() {
+                if (this.closed) return;
+                this.closed = true;
+                this.current = null;
+                try { await this.sink.abort(); } catch (err) {}
+            }
+        }
+
+        function downloadBlob(blob, fileName) {
+            const objectUrl = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = objectUrl;
+            a.download = fileName || "SshortVideos.zip";
+            a.rel = "noopener";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(objectUrl), 300000);
+        }
+
+        async function cleanupBackupTemps(root) {
+            try {
+                if (!root.entries) return;
+                const stale = [];
+                for await (const [name] of root.entries()) {
+                    if (name.indexOf("bracken-export-") === 0 && name.endsWith(".zip")) stale.push(name);
+                }
+                for (let i = 0; i < stale.length; i++) {
+                    try { await root.removeEntry(stale[i]); } catch (err) {}
+                }
+            } catch (err) {}
+        }
+
+        async function chooseBackupSink(filename) {
+            try {
+                if (navigator.storage && typeof navigator.storage.getDirectory === "function") {
+                    const root = await navigator.storage.getDirectory();
+                    await cleanupBackupTemps(root);
+                    const safeName = filename.replace(/[<>:"/\\|?*\x00-\x1F]/g, "_") || "SshortVideos.zip";
+                    try { await root.removeEntry(safeName); } catch (err) {}
+                    const handle = await root.getFileHandle(safeName, { create: true });
+                    const writable = await handle.createWritable();
+                    if (typeof writable.seek !== "function") {
+                        try { await writable.abort(); } catch (err) {}
+                        throw new Error("Direct file writing is not available.");
+                    }
+                    return {
+                        async write(bytes) { await writable.write(bytes); },
+                        async seek(pos) { await writable.seek(pos); },
+                        async close() {
+                            await writable.close();
+                            const file = await handle.getFile();
+                            try { downloadBlob(file, filename); }
+                            finally { setTimeout(() => { root.removeEntry(safeName).catch(() => {}); }, 300000); }
+                        },
+                        async abort() {
+                            try { await writable.abort(); } catch (err) {}
+                            try { await root.removeEntry(safeName); } catch (err) {}
+                        }
+                    };
+                }
+            } catch (err) { console.warn(err); }
+            const memory = new ChunkSink();
+            return {
+                write: (bytes) => memory.write(bytes),
+                seek: (pos) => memory.seek(pos),
+                async close() { downloadBlob(memory.toBlob(), filename); },
+                async abort() { memory.chunks.length = 0; }
+            };
+        }
+
+        async function addBlobToWriter(writer, path, blob) {
+            await writer.beginFile(path);
+            const step = 1024 * 1024;
+            const size = blob.size || 0;
+            for (let offset = 0; offset < size; offset += step) {
+                const buf = new Uint8Array(await blob.slice(offset, Math.min(size, offset + step)).arrayBuffer());
+                await writer.appendFile(buf);
+                await yieldIfDue(false);
+            }
+            await writer.endFile();
+        }
+
+        function zipName(label) {
+            const cleaned = String(label || "SshortVideos")
+                .replace(/[<>:"/\\|?*\x00-\x1F]/g, "")
+                .replace(/\s+/g, "-")
+                .replace(/-+/g, "-")
+                .replace(/^-|-$/g, "")
+                .slice(0, 60) || "SshortVideos";
+            return cleaned + "-" + new Date().toISOString().slice(0, 10) + ".zip";
+        }
+
+        async function buildPack(sink, timelineId, onProgress) {
+            const writer = new StoredZipWriter(sink);
+            try {
+                let timelines = timelineId
+                    ? [await db.timelines.get(timelineId)].filter(Boolean)
+                    : await db.timelines.toArray();
+                if (timelineId && !timelines.length) throw new Error("Timeline not found.");
+                timelines = timelines.slice().sort((a, b) => (b.lastModified || 0) - (a.lastModified || 0));
+                const groups = [];
+                for (const timeline of timelines) groups.push(await placementsFor(timeline.id));
+                let shorts = [];
+                if (timelineId) {
+                    const codes = [...new Set(groups.flat().map((item) => item.code))];
+                    const found = await Promise.all(codes.map((code) => db.shorts.where("code").equals(code).first()));
+                    shorts = found.filter(Boolean);
+                } else {
+                    shorts = await db.shorts.toArray();
+                }
+                shorts.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                const allFolders = await db.folders.toArray();
+                const folderIds = new Set(shorts.map((short) => short.folderId));
+                const folders = timelineId ? allFolders.filter((folder) => folderIds.has(folder.id)) : allFolders;
+                const folderName = new Map(allFolders.map((folder) => [folder.id, folder.name]));
+                const total = shorts.length;
+                let done = 0;
+                const report = async (label) => {
+                    if (onProgress) onProgress(done, total, label);
+                    await yieldIfDue(false);
+                };
+                for (const short of shorts) {
+                    const media = await db.media.get(short.code);
+                    const ext = String(short.ext || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+                    if (media && media.blob) {
+                        await report("Saving " + short.code);
+                        await addBlobToWriter(writer, "media/" + short.code + "." + ext, media.blob);
+                    }
+                    done++;
+                    await report("Saved " + done + " of " + Math.max(total, 1));
+                }
+                await report("Finishing the zip…");
+                const shortMeta = shorts.map((short) => ({
+                    code: short.code,
+                    title: short.title,
+                    folderName: folderName.get(short.folderId) || "Library",
+                    mimeType: short.mimeType || "video/mp4",
+                    ext: short.ext || "mp4",
+                    bytes: short.bytes || 0,
+                    duration: short.duration || null,
+                    createdAt: short.createdAt || Date.now()
+                }));
+                const timelineMeta = timelines.map((timeline, index) => ({
+                    title: timeline.title,
+                    lastModified: timeline.lastModified,
+                    compact: !!timeline.compact,
+                    placements: groups[index].map((item) => ({ code: item.code, sortOrder: item.sortOrder, note: item.note || "" }))
+                }));
+                await writer.addText("manifest.json", JSON.stringify({
+                    app: "SshortVideos", format: "sshortvideos-pack", version: 1,
+                    createdAt: new Date().toISOString(), shortCount: shortMeta.length, timelineCount: timelineMeta.length
+                }, null, 2));
+                await writer.addText("folders.json", JSON.stringify(folders.map((folder) => ({ name: folder.name, createdAt: folder.createdAt })), null, 2));
+                await writer.addText("shorts.json", JSON.stringify(shortMeta, null, 2));
+                await writer.addText("timelines.json", JSON.stringify(timelineMeta, null, 2));
+                if (onProgress) onProgress(total, total, "Finishing the zip…");
+                await writer.finish();
+            } catch (err) {
+                await writer.abort();
+                throw err;
+            }
+        }
+
+        async function runExport(button, filename, timelineId) {
+            if (ioBusy) return;
+            const original = button ? button.textContent : "Export";
+            setBusy(true);
+            if (button) button.textContent = "Preparing…";
+            showIO("Packing a zip", "Collecting shorts. Each video is written once.", 0, "The download starts when the zip is ready. Keep this tab open.");
+            let doneOk = false;
+            try {
+                await acquireWakeLock();
+                const sink = await chooseBackupSink(filename);
+                await buildPack(sink, timelineId || null, (done, total, label) => {
+                    const pct = total ? Math.round((done / total) * 100) : 100;
+                    showIO("Packing a zip", label, pct);
+                    if (button && button.isConnected) button.textContent = total ? ("Export " + pct + "%") : "Export…";
+                });
+                doneOk = true;
+                showIO("Packing a zip", "Download started.", 100);
+                if (button && button.isConnected) button.textContent = "Downloaded";
+                toast("Export downloaded.");
+            } catch (err) {
+                if (!(err && err.name === "AbortError")) {
+                    console.error(err);
+                    const message = err && err.name === "QuotaExceededError"
+                        ? "Not enough free space to save this zip."
+                        : ((err && err.message) || err);
+                    alert("Export failed: " + message);
+                }
+            } finally {
+                hideIO();
+                await releaseWakeLock();
+                setBusy(false);
+                if (button && button.isConnected) setTimeout(() => { button.textContent = original; }, doneOk ? 1400 : 0);
+            }
+        }
+
+        async function exportLibrary() {
+            const [shortCount, timelineCount] = await Promise.all([db.shorts.count(), db.timelines.count()]);
+            if (!shortCount && !timelineCount) return toast("Add a short or a timeline before exporting.");
+            return runExport(document.getElementById("exportAllBtn"), zipName("SshortVideos-Library"), null);
+        }
+
+        function exportCurrentTimeline() {
+            const input = document.querySelector("[data-field=timeline-title]");
+            const title = input ? input.value : "Timeline";
+            return runExport(document.getElementById("exportOneBtn"), zipName("SshortVideos-" + (cleanName(title, 40) || "Timeline")), state.route.id);
+        }
+
+        function findEocd(bytes) {
+            for (let i = bytes.length - 22; i >= 0; i--) {
+                if (bytes[i] !== 0x50 || bytes[i + 1] !== 0x4B || bytes[i + 2] !== 0x05 || bytes[i + 3] !== 0x06) continue;
+                const commentLen = readU16(bytes, i + 20);
+                if (i + 22 + commentLen === bytes.length) return i;
+            }
+            return -1;
+        }
+
+        function parseZip64Extra(extra, needUncomp, needComp, needOffset, needDisk) {
+            let p = 0;
+            while (p + 4 <= extra.length) {
+                const id = readU16(extra, p);
+                const size = readU16(extra, p + 2);
+                const start = p + 4;
+                const end = start + size;
+                if (end > extra.length) break;
+                if (id === 1) {
+                    let o = start;
+                    const result = {};
+                    if (needUncomp) { result.uncomp = readU64(extra, o); o += 8; }
+                    if (needComp) { result.comp = readU64(extra, o); o += 8; }
+                    if (needOffset) { result.offset = readU64(extra, o); o += 8; }
+                    if (needDisk) { result.disk = readU32(extra, o); }
+                    return result;
+                }
+                p = end;
+            }
+            throw new Error("This zip looks damaged.");
+        }
+
+        async function readRange(file, start, end) {
+            if (start < 0 || end < start || end > file.size) throw new Error("This zip looks damaged.");
+            const bytes = new Uint8Array(await file.slice(start, end).arrayBuffer());
+            if (bytes.length !== end - start) throw new Error("This zip looks damaged.");
+            return bytes;
+        }
+
+        async function readZipIndex(file) {
+            if (!file || file.size < 22) throw new Error("This zip looks damaged.");
+            const tailLen = Math.min(file.size, 22 + 65535 + 128);
+            const tail = await readRange(file, file.size - tailLen, file.size);
+            const eocdAt = findEocd(tail);
+            if (eocdAt < 0) throw new Error("No SshortVideos data found in that zip.");
+            let totalEntries = readU16(tail, eocdAt + 10);
+            let cdSize = readU32(tail, eocdAt + 12);
+            let cdOffset = readU32(tail, eocdAt + 16);
+            if (totalEntries === 0xFFFF || cdSize === 0xFFFFFFFF || cdOffset === 0xFFFFFFFF) {
+                const loc = eocdAt - 20;
+                if (loc >= 0 && tail[loc] === 0x50 && tail[loc + 1] === 0x4B && tail[loc + 2] === 0x06 && tail[loc + 3] === 0x07) {
+                    const z64Offset = readU64(tail, loc + 8);
+                    const z64 = await readRange(file, z64Offset, z64Offset + 56);
+                    if (readU32(z64, 0) !== 0x06064b50) throw new Error("This zip looks damaged.");
+                    totalEntries = readU64(z64, 32);
+                    cdSize = readU64(z64, 40);
+                    cdOffset = readU64(z64, 48);
+                }
+            }
+            const cd = cdSize ? await readRange(file, cdOffset, cdOffset + cdSize) : new Uint8Array(0);
+            const entries = new Map();
+            let p = 0;
+            while (p + 46 <= cd.length) {
+                if (readU32(cd, p) !== 0x02014b50) break;
+                const flags = readU16(cd, p + 8);
+                const method = readU16(cd, p + 10);
+                const crc = readU32(cd, p + 16);
+                let compSize = readU32(cd, p + 20);
+                let uncompSize = readU32(cd, p + 24);
+                const nameLen = readU16(cd, p + 28);
+                const extraLen = readU16(cd, p + 30);
+                const commentLen = readU16(cd, p + 32);
+                const diskStart = readU16(cd, p + 34);
+                let localOffset = readU32(cd, p + 42);
+                const nameStart = p + 46;
+                const nameBytes = cd.subarray(nameStart, nameStart + nameLen);
+                const extra = cd.subarray(nameStart + nameLen, nameStart + nameLen + extraLen);
+                const needUncomp = uncompSize === 0xFFFFFFFF;
+                const needComp = compSize === 0xFFFFFFFF;
+                const needOffset = localOffset === 0xFFFFFFFF;
+                const needDisk = diskStart === 0xFFFF;
+                if (needUncomp || needComp || needOffset || needDisk) {
+                    const extraInfo = parseZip64Extra(extra, needUncomp, needComp, needOffset, needDisk);
+                    if (needUncomp) uncompSize = extraInfo.uncomp;
+                    if (needComp) compSize = extraInfo.comp;
+                    if (needOffset) localOffset = extraInfo.offset;
+                }
+                if (diskStart !== 0 && diskStart !== 0xFFFF) throw new Error("Split zips are not supported.");
+                const name = decodeZipName(nameBytes, flags).replace(/\\/g, "/").replace(/^\.\//, "");
+                entries.set(name, { name, flags, method, crc, compSize, uncompSize, localOffset });
+                p = nameStart + nameLen + extraLen + commentLen;
+            }
+            return { file, entries };
+        }
+
+        function zipGet(zip, path) {
+            if (!path) return null;
+            const normalized = path.replace(/\\/g, "/").replace(/^\.\//, "");
+            if (zip.entries.has(normalized)) return zip.entries.get(normalized);
+            if (zip.entries.has(path)) return zip.entries.get(path);
+            return null;
+        }
+
+        async function inflateRaw(bytes) {
+            if (typeof DecompressionStream !== "function") throw new Error("This zip is compressed and this browser can't open it.");
+            const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+            return new Uint8Array(await new Response(stream).arrayBuffer());
+        }
+
+        async function readZipBytes(zip, entry) {
+            if (!entry) return null;
+            if (entry.method !== 0 && entry.method !== 8) throw new Error("Unsupported compression in that zip.");
+            if (entry.flags & 1) throw new Error("Encrypted zips are not supported.");
+            if (entry.compSize > 0x80000000 || entry.uncompSize > 0x80000000) throw new Error("A file in this zip is too large to restore on this device.");
+            const head = await readRange(zip.file, entry.localOffset, entry.localOffset + 30);
+            if (readU32(head, 0) !== 0x04034b50) throw new Error("This zip looks damaged.");
+            const nameLen = readU16(head, 26);
+            const extraLen = readU16(head, 28);
+            const dataStart = entry.localOffset + 30 + nameLen + extraLen;
+            const compressed = entry.compSize ? await readRange(zip.file, dataStart, dataStart + entry.compSize) : new Uint8Array(0);
+            const raw = entry.method === 8 ? await inflateRaw(compressed) : compressed;
+            const crc = await crc32OfAsync(raw);
+            if (crc !== entry.crc) throw new Error("This zip looks damaged (" + entry.name + ").");
+            return raw;
+        }
+
+        async function readZipText(zip, entry) {
+            const bytes = await readZipBytes(zip, entry);
+            return bytes ? stripBom(textDecoder.decode(bytes)) : "";
+        }
+
+        function findMediaEntry(zip, code) {
+            let found = null;
+            zip.entries.forEach((entry, path) => {
+                const base = (path.split("/").pop() || "").toLowerCase();
+                if (base.startsWith(code + ".")) found = entry;
+            });
+            return found;
+        }
+
+        async function readJsonEntry(zip, path, fallback) {
+            const entry = zipGet(zip, path);
+            if (!entry) return fallback;
+            return JSON.parse(await readZipText(zip, entry));
+        }
+
+        async function readPack(file) {
+            const head = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+            if (file.size < 22 || head[0] !== 0x50 || head[1] !== 0x4b) throw new Error(file.name + " is not a zip file.");
+            const zip = await readZipIndex(file);
+            const manifest = await readJsonEntry(zip, "manifest.json", null);
+            if (!manifest || (manifest.format !== "sshortvideos-pack" && manifest.format !== "bracken-pack")) throw new Error(file.name + " is not a SshortVideos export.");
+            const folders = await readJsonEntry(zip, "folders.json", []);
+            const shorts = await readJsonEntry(zip, "shorts.json", []);
+            const timelines = await readJsonEntry(zip, "timelines.json", []);
+            if (!Array.isArray(folders) || !Array.isArray(shorts) || !Array.isArray(timelines)) {
+                throw new Error(file.name + " is missing library data.");
+            }
+            return { file, zip, folders, shorts, timelines };
+        }
+
+        async function applyImport(pack, onProgress) {
+            const existingFolders = await db.folders.toArray();
+            const folderIdByName = new Map(existingFolders.map((folder) => [folder.name.toLowerCase(), folder.id]));
+            for (const folder of pack.folders) {
+                const name = cleanName(folder.name, 80);
+                if (!name || folderIdByName.has(name.toLowerCase())) continue;
+                const id = await db.folders.add({ name, createdAt: folder.createdAt || Date.now() });
+                folderIdByName.set(name.toLowerCase(), id);
+            }
+            let added = 0;
+            let kept = 0;
+            for (let i = 0; i < pack.shorts.length; i++) {
+                const meta = pack.shorts[i];
+                const code = String(meta.code || "").trim().toLowerCase();
+                if (!code) continue;
+                const existing = await db.shorts.where("code").equals(code).first();
+                if (existing) {
+                    kept++;
+                    if (onProgress) onProgress(i + 1, pack.shorts.length, "Kept existing " + code);
+                    continue;
+                }
+                const ext = String(meta.ext || "mp4").toLowerCase().replace(/[^a-z0-9]/g, "") || "mp4";
+                const entry = zipGet(pack.zip, "media/" + code + "." + ext) || findMediaEntry(pack.zip, code);
+                if (!entry) throw new Error("Missing video for " + code);
+                const bytes = await readZipBytes(pack.zip, entry);
+                const mime = meta.mimeType || mimeFromExt(ext);
+                const blob = new Blob([bytes], { type: mime });
+                const folderName = cleanName(meta.folderName, 80) || "Imported";
+                if (!folderIdByName.has(folderName.toLowerCase())) {
+                    const id = await db.folders.add({ name: folderName, createdAt: Date.now() });
+                    folderIdByName.set(folderName.toLowerCase(), id);
+                }
+                await db.transaction("rw", db.shorts, db.media, async () => {
+                    await db.shorts.add({
+                        folderId: folderIdByName.get(folderName.toLowerCase()),
+                        code,
+                        title: cleanName(meta.title, 120) || code,
+                        mimeType: mime,
+                        ext,
+                        bytes: blob.size,
+                        duration: Number.isFinite(meta.duration) ? meta.duration : null,
+                        createdAt: meta.createdAt || Date.now()
+                    });
+                    await db.media.put({ code, blob });
+                });
+                added++;
+                if (onProgress) onProgress(i + 1, pack.shorts.length, "Restored " + code);
+                await yieldIfDue(false);
+            }
+            let timelineCount = 0;
+            for (const timeline of pack.timelines) {
+                const id = await db.timelines.add({
+                    title: cleanName(timeline.title, 120) || "Untitled timeline",
+                    lastModified: timeline.lastModified || Date.now(),
+                    compact: !!timeline.compact
+                });
+                const placements = Array.isArray(timeline.placements) ? timeline.placements : [];
+                for (let i = 0; i < placements.length; i++) {
+                    const placement = placements[i];
+                    const code = String(placement.code || "").trim().toLowerCase();
+                    if (!code) continue;
+                    await db.placements.add({
+                        timelineId: id,
+                        code,
+                        sortOrder: Number.isFinite(Number(placement.sortOrder)) ? Number(placement.sortOrder) : (i + 1) * 1000,
+                        note: String(placement.note || "").slice(0, 5000)
+                    });
+                }
+                timelineCount++;
+            }
+            return { added, kept, timelineCount };
+        }
+
+        async function importFiles(fileList) {
+            const files = [...fileList];
+            if (!files.length || ioBusy) return;
+            setBusy(true);
+            showIO("Reading export", "Checking the zip…", 2, "Existing shorts and timelines stay. A short you already have is not copied again.");
+            await acquireWakeLock();
+            try {
+                const packs = [];
+                for (let i = 0; i < files.length; i++) {
+                    showIO("Reading export", files[i].name, Math.round((i / files.length) * 40));
+                    packs.push(await readPack(files[i]));
+                }
+                let newShorts = 0;
+                let kept = 0;
+                let timelines = 0;
+                for (const pack of packs) {
+                    timelines += pack.timelines.length;
+                    for (const meta of pack.shorts) {
+                        const code = String(meta.code || "").trim().toLowerCase();
+                        if (!code) continue;
+                        const existing = await db.shorts.where("code").equals(code).first();
+                        if (existing) kept++;
+                        else newShorts++;
+                    }
+                }
+                const parts = [];
+                if (newShorts) parts.push(newShorts + " new short" + (newShorts === 1 ? "" : "s"));
+                if (kept) parts.push(kept + " already saved here, so the file will not be copied again");
+                if (timelines) parts.push(timelines + " timeline" + (timelines === 1 ? "" : "s"));
+                if (!parts.length) throw new Error("That export has nothing to add.");
+                hideIO();
+                if (!confirm("Add " + parts.join(", ") + "? Timelines are added even if a timeline with the same name already exists.")) return;
+                showIO("Restoring", "Adding to the library…", 0);
+                const totals = { added: 0, kept: 0, timelineCount: 0 };
+                for (const pack of packs) {
+                    const result = await applyImport(pack, (done, total, label) => {
+                        showIO("Restoring", label, total ? Math.round((done / total) * 100) : 100);
+                    });
+                    totals.added += result.added;
+                    totals.kept += result.kept;
+                    totals.timelineCount += result.timelineCount;
+                }
+                toast("Added " + totals.added + " short" + (totals.added === 1 ? "" : "s") + " and " + totals.timelineCount + " timeline" + (totals.timelineCount === 1 ? "" : "s") + ".");
+                await renderFromHash();
+            } catch (err) {
+                console.error(err);
+                alert("Import failed: " + ((err && err.message) || err));
+                await renderFromHash();
+            } finally {
+                hideIO();
+                await releaseWakeLock();
+                setBusy(false);
+            }
+        }
+
+        function bindEvents() {
+            document.addEventListener("click", (event) => {
+                const button = event.target.closest("[data-action]");
+                if (!button) return;
+                const action = button.dataset.action;
+                guard(() => {
+                    if (action === "preview") return previewShort(button.dataset.code, button);
+                    if (action === "copy") return copyText(button.dataset.value, "Copied " + button.dataset.value);
+                    if (action === "pick-files") return document.getElementById("filePick").click();
+                    if (action === "copy-folder-ids") return copyFolderIds();
+                    if (action === "copy-timeline-ids") return copyTimelineIds();
+                    if (action === "copy-notes") return copyNotes();
+                    if (action === "open-reel") return openReel();
+                    if (action === "close-reel") return closeReel();
+                    if (action === "toggle-reel-video") return toggleReelVideo(button);
+                    if (action === "toggle-reel-sound") return toggleReelSound();
+                    if (action === "toggle-reel-clean") return setReelClean(!reelClean);
+                    if (action === "toggle-compact") return toggleCompact();
+                    if (action === "toggle-picker") return togglePicker();
+                    if (action === "export-one") return exportCurrentTimeline();
+                    if (action === "use-code") return addPlacement(button.dataset.code);
+                    if (action === "delete-short") return deleteShort(button.dataset.id);
+                    if (action === "delete-folder") return deleteFolder(button.dataset.id);
+                    if (action === "delete-timeline") return deleteTimeline(button.dataset.id);
+                    if (action === "remove-placement") return removePlacement(button.dataset.id);
+                });
+            });
+            document.addEventListener("submit", (event) => {
+                const form = event.target;
+                if (form.id !== "newFolderForm" && form.id !== "newTimelineForm" && form.id !== "addForm") return;
+                event.preventDefault();
+                guard(() => {
+                    if (form.id === "newFolderForm") return createFolder(form.elements.name.value);
+                    if (form.id === "newTimelineForm") return createTimeline(form.elements.name.value);
+                    return addPlacement(document.getElementById("clipId").value);
+                });
+            });
+            document.addEventListener("input", (event) => {
+                const target = event.target;
+                if (target.id === "librarySearch") { query.library = target.value; guard(() => paintFolders()); }
+                else if (target.id === "folderSearch") { query.folder = target.value; guard(() => paintShorts()); }
+                else if (target.id === "dashboardSearch") { query.dashboard = target.value; guard(() => paintTimelines()); }
+                else if (target.id === "clipId") {
+                    const box = document.getElementById("suggest");
+                    if (box) box.innerHTML = suggestHtml(target.value);
+                } else if (target.dataset.field === "folder-name") {
+                    later("folder-" + target.dataset.id, () => saveFolderName(target.dataset.id, target.value, false));
+                } else if (target.dataset.field === "timeline-title") {
+                    later("timeline-" + target.dataset.id, () => saveTimelineTitle(target.dataset.id, target.value, false));
+                } else if (target.dataset.field === "short-title") {
+                    later("short-" + target.dataset.id, () => saveShortTitle(target.dataset.id, target.value, false));
+                } else if (target.dataset.field === "note") {
+                    fit(target);
+                    later("note-" + target.dataset.id, () => saveNote(target.dataset.id, target.value));
+                }
+            });
+            document.addEventListener("focusout", (event) => {
+                const target = event.target;
+                if (!target.dataset) return;
+                guard(() => {
+                    if (target.dataset.field === "folder-name") return saveFolderName(target.dataset.id, target.value, true);
+                    if (target.dataset.field === "timeline-title") return saveTimelineTitle(target.dataset.id, target.value, true);
+                    if (target.dataset.field === "short-title") return saveShortTitle(target.dataset.id, target.value, true);
+                    if (target.dataset.field === "note") return saveNote(target.dataset.id, target.value);
+                });
+            });
+            document.addEventListener("change", (event) => {
+                const target = event.target;
+                if (target.dataset.field === "move-short") guard(() => moveShort(target.dataset.id, target.value));
+            });
+            document.getElementById("filePick").addEventListener("change", (event) => {
+                const files = event.target.files;
+                if (files && files.length && state.route.name === "folder") addFiles(files, state.route.id);
+                event.target.value = "";
+            });
+            document.getElementById("importPick").addEventListener("change", (event) => {
+                const files = event.target.files;
+                if (files && files.length) importFiles(files);
+                event.target.value = "";
+            });
+            const themePick = document.getElementById("themePick");
+            const fontPick = document.getElementById("fontPick");
+            themePick.addEventListener("change", () => applyLook(themePick.value, fontPick.value));
+            fontPick.addEventListener("change", () => applyLook(themePick.value, fontPick.value));
+            applyLook(document.documentElement.dataset.theme, document.documentElement.dataset.font);
+            document.getElementById("exportAllBtn").addEventListener("click", exportLibrary);
+            document.getElementById("importBtn").addEventListener("click", () => {
+                if (!ioBusy) document.getElementById("importPick").click();
+            });
+            document.addEventListener("dragenter", (event) => {
+                if (!state.route || state.route.name !== "folder") return;
+                if (!event.dataTransfer || ![...event.dataTransfer.types].includes("Files")) return;
+                dragDepth++;
+                document.getElementById("dropZone")?.classList.add("is-over");
+            });
+            document.addEventListener("dragleave", () => {
+                dragDepth = Math.max(0, dragDepth - 1);
+                if (!dragDepth) document.getElementById("dropZone")?.classList.remove("is-over");
+            });
+            document.addEventListener("dragover", (event) => {
+                if (!state.route || state.route.name !== "folder") return;
+                event.preventDefault();
+            });
+            document.addEventListener("drop", (event) => {
+                const zone = document.getElementById("dropZone");
+                if (zone) zone.classList.remove("is-over");
+                dragDepth = 0;
+                if (!state.route || state.route.name !== "folder") return;
+                event.preventDefault();
+                if (event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files.length) {
+                    addFiles(event.dataTransfer.files, state.route.id);
+                }
+            });
+            document.addEventListener("keydown", (event) => {
+                const reel = document.getElementById("reel");
+                if (!reel || reel.hidden) return;
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    if (reelClean || document.fullscreenElement || Date.now() - reelCleanLeftAt < 400) {
+                        if (reelClean || document.fullscreenElement) setReelClean(false);
+                    } else {
+                        closeReel();
+                    }
+                } else if (event.key === "ArrowDown" || event.key === "PageDown") {
+                    event.preventDefault();
+                    stepReel(1);
+                } else if (event.key === "ArrowUp" || event.key === "PageUp") {
+                    event.preventDefault();
+                    stepReel(-1);
+                }
+            });
+            document.getElementById("reelTrack").addEventListener("scroll", setReelCount);
+            document.addEventListener("fullscreenchange", () => {
+                const reel = document.getElementById("reel");
+                if (!reel || reel.hidden || document.fullscreenElement) return;
+                if (reelClean) setReelClean(false);
+            });
+            window.addEventListener("hashchange", () => { renderFromHash(); });
+            window.addEventListener("resize", syncHeader);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncHeader);
+        }
+
+        function openDatabase() {
+            db = new Dexie("BrackenDB");
+            db.version(1).stores({
+                folders: "++id, name, createdAt",
+                shorts: "++id, &code, folderId, title, createdAt",
+                media: "code",
+                timelines: "++id, title, lastModified",
+                placements: "++id, timelineId, code, sortOrder, [timelineId+sortOrder]"
+            });
+            return db.open();
+        }
+
+        async function init() {
+            if (!window.indexedDB || typeof Dexie === "undefined") {
+                stage.innerHTML = `<section class="empty"><h1>SshortVideos needs this browser's storage</h1><p class="hint">IndexedDB didn't load. Refresh the page, or try another browser.</p></section>`;
+                return;
+            }
+            await openDatabase();
+            bindEvents();
+            await renderFromHash();
+        }
+
+        init().catch(showFatal);
+    </script>
+</body>
+</html>
